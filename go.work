@@ -4,3 +4,8 @@
 // list with `go work use -r .` (or run `make work`).
 
 go 1.27
+
+use (
+	./plugins/autowire
+	./plugins/profiler
+)

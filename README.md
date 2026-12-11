@@ -20,7 +20,7 @@ Every extension in the hub:
 | Directory | What | Example |
 |---|---|---|
 | `export/` | Mesh exporters: DOT, Mermaid, D2, PlantUML, JSON, YAML | moving here from [fmesh-export](https://github.com/hovsep/fmesh-export/issues/29) |
-| `plugins/<name>/` | Hook plugins | `plugins/typecheck` |
+| `plugins/<name>/` | Hook plugins | `plugins/profiler`, `plugins/autowire` |
 | `components/<name>/` | Reusable components | `components/retry` |
 | `meshes/<name>/` | Ready-to-use meshes | `meshes/fsm`, `meshes/nn-xor` |
 | `tools/<name>/` | Programs and wrappers around a mesh | `tools/mesh2web`, `tools/mesh2cli` |
