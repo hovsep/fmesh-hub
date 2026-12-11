@@ -13,16 +13,16 @@ import (
 	"github.com/hovsep/fmesh/signal"
 )
 
-// A small habitat: a clock drives everything that keeps time, two environmental
-// factors publish readings, and a body consumes all three.
+// Two conventions on one mesh: a clock drives everything that keeps time, two
+// environmental factors publish readings, and a body consumes all three.
 //
 // The point of the test is what is absent. Four components, five connections,
 // and not one PipeTo between components -- two naming conventions derive the
 // whole graph as the components arrive.
 // Adding a fifth component that declares an input named "time" would wire it to
 // the clock with no edit anywhere.
-func TestAutowire_ConventionWiredMesh(t *testing.T) {
-	fm, err := fmesh.New("habitat", fmesh.WithPlugins(
+func TestAutowire_ConventionsWireWholeMesh(t *testing.T) {
+	fm, err := fmesh.New("conventions", fmesh.WithPlugins(
 		// Everything that declared an input called "time" hears the clock.
 		autowire.BroadcastAs("tick", "time"),
 		// Everything that asked for a factor by name gets it:
