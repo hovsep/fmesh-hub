@@ -10,7 +10,7 @@ import (
 	"github.com/hovsep/fmesh/port"
 )
 
-// Plugin pipes components together by naming convention instead of by hand: an
+// Autowire pipes components together by naming convention instead of by hand: an
 // input port named by InputNameFor(source, output) is wired to that output. See
 // the wiki page on plugins for when to reach for it.
 //
@@ -21,7 +21,7 @@ import (
 //
 // One convention per instance, each with its own PluginName; a mesh that wants
 // two rules registers two plugins.
-type Plugin struct {
+type Autowire struct {
 	// InputNameFor maps a source component and one of its output ports to the
 	// input port name that should receive it. Returning "" declines to wire.
 	InputNameFor func(source *component.Component, output *port.Port) string
@@ -35,8 +35,8 @@ type Plugin struct {
 //
 // For example, Prefixed("habitat_") wires component gas's environmental_gas
 // output to an input named "habitat_gas_environmental_gas".
-func Prefixed(prefix string) *Plugin {
-	return &Plugin{
+func Prefixed(prefix string) *Autowire {
+	return &Autowire{
 		PluginName: "autowire:prefixed:" + prefix,
 		InputNameFor: func(source *component.Component, output *port.Port) string {
 			return fmt.Sprintf("%s%s_%s", prefix, source.Name(), output.Name())
@@ -46,7 +46,7 @@ func Prefixed(prefix string) *Plugin {
 
 // Broadcast wires every output named portName to every input of the
 // same name.
-func Broadcast(portName string) *Plugin {
+func Broadcast(portName string) *Autowire {
 	return BroadcastAs(portName, portName)
 }
 
@@ -56,8 +56,8 @@ func Broadcast(portName string) *Plugin {
 // This is the clock case, where the two differ: a component emitting "tick"
 // feeds everything that declared an input called "time", including the
 // components added after it.
-func BroadcastAs(outputName, inputName string) *Plugin {
-	return &Plugin{
+func BroadcastAs(outputName, inputName string) *Autowire {
+	return &Autowire{
 		PluginName: "autowire:broadcast:" + outputName + "->" + inputName,
 		InputNameFor: func(_ *component.Component, output *port.Port) string {
 			if output.Name() != outputName {
@@ -69,7 +69,7 @@ func BroadcastAs(outputName, inputName string) *Plugin {
 }
 
 // Name implements fmesh.Plugin.
-func (a *Plugin) Name() string {
+func (a *Autowire) Name() string {
 	if a.PluginName == "" {
 		return "autowire"
 	}
@@ -77,7 +77,7 @@ func (a *Plugin) Name() string {
 }
 
 // Init implements fmesh.Plugin.
-func (a *Plugin) Init(fm *fmesh.FMesh) error {
+func (a *Autowire) Init(fm *fmesh.FMesh) error {
 	if a.InputNameFor == nil {
 		return errors.New("autowire: InputNameFor must be set")
 	}
@@ -106,7 +106,7 @@ func (a *Plugin) Init(fm *fmesh.FMesh) error {
 }
 
 // connect pipes every output of source to the matching input of destination.
-func (a *Plugin) connect(source, destination *component.Component) error {
+func (a *Autowire) connect(source, destination *component.Component) error {
 	for out := range source.Outputs().All() {
 		name := a.InputNameFor(source, out)
 		if name == "" {

@@ -90,7 +90,7 @@ func TestAutowire(t *testing.T) {
 	})
 
 	t.Run("a plugin with no naming rule fails construction", func(t *testing.T) {
-		fm, err := fmesh.New("m", fmesh.WithPlugins(&Plugin{}))
+		fm, err := fmesh.New("m", fmesh.WithPlugins(&Autowire{}))
 
 		require.Error(t, err)
 		require.ErrorContains(t, err, "InputNameFor must be set")
@@ -118,7 +118,7 @@ func TestAutowire(t *testing.T) {
 	t.Run("two conventions agreeing on a pair wire it once", func(t *testing.T) {
 		// Pipes are not deduplicated and a port flushes once per pipe, so a
 		// second identical pipe would deliver every signal twice.
-		everythingIsTime := &Plugin{
+		everythingIsTime := &Autowire{
 			PluginName:   "autowire:everything-is-time",
 			InputNameFor: func(*component.Component, *port.Port) string { return "time" },
 		}

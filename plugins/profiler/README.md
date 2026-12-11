@@ -129,7 +129,7 @@ go get github.com/hovsep/fmesh-hub/plugins/profiler
 ```
 
 Up to fmesh v1.18.0 this plugin shipped inside fmesh as `github.com/hovsep/fmesh/plugin/profiler`.
-The API is the same; only the import path changed.
+The import path changed and the type `profiler.Plugin` is now `profiler.Profiler`; the rest of the API is the same.
 
 ## More
 

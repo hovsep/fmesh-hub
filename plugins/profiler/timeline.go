@@ -52,7 +52,7 @@ type CycleRecord struct {
 }
 
 // initTimeline registers the hooks that open and fill one record per cycle.
-func (p *Plugin) initTimeline(hooks *fmesh.Hooks) {
+func (p *Profiler) initTimeline(hooks *fmesh.Hooks) {
 	hooks.BeforeRun(func(context.Context, *fmesh.FMesh) error {
 		p.mu.Lock()
 		defer p.mu.Unlock()
@@ -79,7 +79,7 @@ func (p *Plugin) initTimeline(hooks *fmesh.Hooks) {
 // openRecord appends the record for a cycle about to run and points current at
 // it. Eviction happens here, immediately before the append, so no stale index
 // outlives the statement that produced it.
-func (p *Plugin) openRecord(number int) {
+func (p *Profiler) openRecord(number int) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 
@@ -97,7 +97,7 @@ func (p *Plugin) openRecord(number int) {
 // closeRecord fills in what the finished cycle knows about itself. The counts
 // come from the cycle rather than from per-component hooks: the activation
 // results are already collected, on this goroutine, with no lock to contend.
-func (p *Plugin) closeRecord(cycleCtx *fmesh.CycleContext) {
+func (p *Profiler) closeRecord(cycleCtx *fmesh.CycleContext) {
 	endedAt := time.Now()
 	results := cycleCtx.Cycle.ActivationResults()
 
@@ -124,7 +124,7 @@ func (p *Plugin) closeRecord(cycleCtx *fmesh.CycleContext) {
 
 // Timeline returns one record per cycle, oldest first. Empty unless
 // ModeTimeline is enabled.
-func (p *Plugin) Timeline() []CycleRecord {
+func (p *Profiler) Timeline() []CycleRecord {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	return slices.Clone(p.timeline)
@@ -135,7 +135,7 @@ func (p *Plugin) Timeline() []CycleRecord {
 //
 // The cap is a ceiling, not a target: the retained count oscillates below it
 // because eviction happens in chunks.
-func (p *Plugin) SetTimelineLimit(limit int) *Plugin {
+func (p *Profiler) SetTimelineLimit(limit int) *Profiler {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 

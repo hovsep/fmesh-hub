@@ -71,7 +71,7 @@ type pipeKey struct {
 // cannot be reported by a hook that only ever fires on traffic. Pipes wired after
 // the component arrives are caught by OnOutboundPipe; output ports added later
 // are not, the same limitation Autowire has.
-func (p *Plugin) instrumentPipes(c *component.Component) error {
+func (p *Profiler) instrumentPipes(c *component.Component) error {
 	for out := range c.Outputs().All() {
 		for in := range out.Pipes().All() {
 			p.registerPipe(out, in)
@@ -92,7 +92,7 @@ func (p *Plugin) instrumentPipes(c *component.Component) error {
 }
 
 // registerPipe records a pipe that has carried nothing yet.
-func (p *Plugin) registerPipe(source, destination *port.Port) {
+func (p *Profiler) registerPipe(source, destination *port.Port) {
 	key := pipeKey{source: source, destination: destination}
 
 	p.mu.Lock()
@@ -105,7 +105,7 @@ func (p *Plugin) registerPipe(source, destination *port.Port) {
 
 // recordDelivery folds one transfer of n signals into a pipe's flow, and into
 // the cycle whose drain moved them.
-func (p *Plugin) recordDelivery(source, destination *port.Port, n int) {
+func (p *Profiler) recordDelivery(source, destination *port.Port, n int) {
 	key := pipeKey{source: source, destination: destination}
 
 	p.mu.Lock()
@@ -132,7 +132,7 @@ func pipeEnd(p *port.Port) string {
 //
 // A pipe that carried nothing sorts last, which is what makes the cold ones
 // findable: there is no separate accessor for them.
-func (p *Plugin) Pipes() []PipeStat {
+func (p *Profiler) Pipes() []PipeStat {
 	p.mu.Lock()
 	stats := make([]PipeStat, 0, len(p.pipes))
 	for key, flow := range p.pipes {
@@ -159,10 +159,10 @@ func (p *Plugin) Pipes() []PipeStat {
 // TopNPipes returns the n pipes that carried a batch most often, busiest first.
 // An n of zero or less returns nothing.
 //
-// As with [Plugin.TopN], this is how often rather than how much: a pipe firing
+// As with [Profiler.TopN], this is how often rather than how much: a pipe firing
 // every cycle with one signal shapes a mesh more than one that moved a thousand
 // signals once.
-func (p *Plugin) TopNPipes(n int) []PipeStat {
+func (p *Profiler) TopNPipes(n int) []PipeStat {
 	stats := p.Pipes()
 	slices.SortFunc(stats, func(a, b PipeStat) int {
 		if c := cmp.Compare(b.Transfers, a.Transfers); c != 0 {

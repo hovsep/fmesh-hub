@@ -14,7 +14,7 @@ import (
 	"github.com/hovsep/fmesh/component"
 )
 
-// Mode selects which dimensions a [Plugin] measures. Modes are bit
+// Mode selects which dimensions a [Profiler] measures. Modes are bit
 // flags and combine with |.
 //
 // Dimensions are opt-in because their costs differ by orders of magnitude and an
@@ -92,16 +92,16 @@ func (s Stat) with(d time.Duration) Stat {
 	return s
 }
 
-// Plugin measures where a mesh spends its time: whole runs, single cycles, and
+// Profiler measures where a mesh spends its time: whole runs, single cycles, and
 // each component's activations.
 //
 // What it measures beyond timing is selected with [Mode]: per-pipe throughput
 // and a per-cycle timeline.
 //
-// A Plugin holds the measurements of one mesh: it tracks a single in-flight run
+// A Profiler holds the measurements of one mesh: it tracks a single in-flight run
 // and cycle, so sharing an instance between two meshes interleaves their numbers.
 // Stats accumulate across runs of that mesh until Reset.
-type Plugin struct {
+type Profiler struct {
 	modes Mode
 
 	mu         sync.Mutex
@@ -127,7 +127,7 @@ type Plugin struct {
 
 // New returns a plugin measuring the given dimensions, which are OR'd together.
 // With no arguments it measures [ModeTiming] alone.
-func New(modes ...Mode) *Plugin {
+func New(modes ...Mode) *Profiler {
 	enabled := Mode(0)
 	for _, m := range modes {
 		enabled |= m
@@ -136,7 +136,7 @@ func New(modes ...Mode) *Plugin {
 		enabled = ModeTiming
 	}
 
-	return &Plugin{
+	return &Profiler{
 		modes:         enabled,
 		components:    make(map[string]Stat),
 		started:       make(map[string]time.Time),
@@ -147,13 +147,13 @@ func New(modes ...Mode) *Plugin {
 }
 
 // Modes reports the dimensions this profiler measures.
-func (p *Plugin) Modes() Mode { return p.modes }
+func (p *Profiler) Modes() Mode { return p.modes }
 
 // Name implements fmesh.Plugin.
-func (p *Plugin) Name() string { return "profiler" }
+func (p *Profiler) Name() string { return "profiler" }
 
 // start stamps a begin time under the lock.
-func (p *Plugin) start(at *time.Time) {
+func (p *Profiler) start(at *time.Time) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	*at = time.Now()
@@ -161,7 +161,7 @@ func (p *Plugin) start(at *time.Time) {
 
 // finish folds the elapsed time since started into stat. A zero start means
 // the measurement was reset mid-flight; there is nothing to fold.
-func (p *Plugin) finish(stat *Stat, started *time.Time) {
+func (p *Profiler) finish(stat *Stat, started *time.Time) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if started.IsZero() {
@@ -175,7 +175,7 @@ func (p *Plugin) finish(stat *Stat, started *time.Time) {
 //
 // Modes are read once, here: a disabled dimension registers no hooks at all,
 // rather than registering hooks that check whether they should do anything.
-func (p *Plugin) Init(fm *fmesh.FMesh) error {
+func (p *Profiler) Init(fm *fmesh.FMesh) error {
 	fm.SetupHooks(func(hooks *fmesh.Hooks) {
 		// First, so the label hook precedes the timing hook on every component
 		// and stays outside the measured window.
@@ -199,7 +199,7 @@ func (p *Plugin) Init(fm *fmesh.FMesh) error {
 }
 
 // initTiming registers the wall-clock hooks.
-func (p *Plugin) initTiming(hooks *fmesh.Hooks) {
+func (p *Profiler) initTiming(hooks *fmesh.Hooks) {
 	hooks.BeforeRun(func(context.Context, *fmesh.FMesh) error {
 		p.start(&p.runStarted)
 		return nil
@@ -257,7 +257,7 @@ func labelGoroutines(meshName string, c *component.Component) {
 //
 // Do not stamp the start before its lock: that moves the BeforeActivation
 // contention into the window, where it dominates.
-func (p *Plugin) instrument(c *component.Component) {
+func (p *Profiler) instrument(c *component.Component) {
 	c.SetupHooks(func(hooks *component.Hooks) {
 		hooks.BeforeActivation(func(_ context.Context, this *component.Component) error {
 			p.mu.Lock()
@@ -287,21 +287,21 @@ func (p *Plugin) instrument(c *component.Component) {
 }
 
 // Runs reports the whole-run timings.
-func (p *Plugin) Runs() Stat {
+func (p *Profiler) Runs() Stat {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	return p.run
 }
 
 // Cycles reports the per-cycle timings.
-func (p *Plugin) Cycles() Stat {
+func (p *Profiler) Cycles() Stat {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	return p.cycle
 }
 
 // Components reports each component's activation timings, slowest total first.
-func (p *Plugin) Components() []ComponentStat {
+func (p *Profiler) Components() []ComponentStat {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 
@@ -330,7 +330,7 @@ type ComponentStat struct {
 // "Hottest" and "slowest" are different questions and this answers the first:
 // a component that activates on every cycle and does almost nothing can matter
 // more than one that is individually slow but rarely runs.
-func (p *Plugin) TopN(n int) []ComponentStat {
+func (p *Profiler) TopN(n int) []ComponentStat {
 	stats := p.Components()
 	slices.SortFunc(stats, func(a, b ComponentStat) int {
 		if c := cmp.Compare(b.Count, a.Count); c != 0 {
@@ -345,7 +345,7 @@ func (p *Plugin) TopN(n int) []ComponentStat {
 //
 // Stats accumulate across runs, which is what you want when comparing a mesh
 // against itself; call this between runs that should not be pooled.
-func (p *Plugin) Reset() {
+func (p *Profiler) Reset() {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 
@@ -367,9 +367,9 @@ func (p *Plugin) Reset() {
 // Report renders the profile as text, slowest component first.
 //
 // Each dimension beyond timing contributes a block only when its mode is
-// enabled. The timeline is summarized rather than tabulated -- use [Plugin.Timeline] for the
+// enabled. The timeline is summarized rather than tabulated -- use [Profiler.Timeline] for the
 // rows themselves.
-func (p *Plugin) Report() string {
+func (p *Profiler) Report() string {
 	var b strings.Builder
 
 	if p.modes != ModeTiming {
@@ -397,7 +397,7 @@ func (p *Plugin) Report() string {
 }
 
 // reportPipes writes the throughput table, hottest pipe first.
-func (p *Plugin) reportPipes(b *strings.Builder) {
+func (p *Profiler) reportPipes(b *strings.Builder) {
 	fmt.Fprintf(b, "\n%-52s %10s %10s %8s %6s %6s\n",
 		"pipe", "transfers", "signals", "avg", "min", "max")
 

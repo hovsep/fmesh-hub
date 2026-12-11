@@ -1,4 +1,4 @@
-// Package profiler provides [Plugin], a mesh plugin that measures a running
+// Package profiler provides [Profiler], a mesh plugin that measures a running
 // mesh, and the stat types it reports: [Stat] and [ComponentStat] for time,
 // [Flow] and [PipeStat] for pipe traffic, and [CycleRecord] for the per-cycle
 // timeline.

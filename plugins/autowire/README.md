@@ -4,7 +4,7 @@ Big meshes have a lot of obvious wiring: everything that keeps time gets the clo
 needs the weather gets the weather. Written by hand, that is a list to maintain. Forget one entry
 and nothing fails: the component just waits for inputs that never come.
 
-`autowire.Plugin` derives that list from a rule. The rule maps an output port to the name of the
+`autowire.Autowire` derives that list from a rule. The rule maps an output port to the name of the
 input port that should receive it. The plugin wires every match as components are added:
 
 ```go
@@ -26,7 +26,7 @@ err = fm.AddComponents(clock, heart, lung)
 | `autowire.Broadcast("time")` | every output named `time` → every input named `time` |
 | `autowire.BroadcastAs("tick", "time")` | every output named `tick` → every input named `time` |
 | `autowire.Prefixed("env_")` | an output → the input named `<prefix><component>_<port>`, e.g. `env_sun_uvi` |
-| `&autowire.Plugin{InputNameFor: func(source *component.Component, output *port.Port) string {...}}` | your own rule; return `""` to skip |
+| `&autowire.Autowire{InputNameFor: func(source *component.Component, output *port.Port) string {...}}` | your own rule; return `""` to skip |
 
 Wiring runs **in both directions** each time a component is added. The new component's inputs
 are matched against outputs already in the mesh, and its outputs against inputs already there. So
@@ -59,7 +59,7 @@ go get github.com/hovsep/fmesh-hub/plugins/autowire
 ```
 
 Up to fmesh v1.18.0 this plugin shipped inside fmesh as `github.com/hovsep/fmesh/plugin/autowire`.
-The API is the same; only the import path changed.
+The import path changed and the type `autowire.Plugin` is now `autowire.Autowire`; the rest of the API is the same.
 
 ## More
 
