@@ -33,8 +33,8 @@ type Autowire struct {
 
 // Prefixed wires an output to any input named "<prefix><component>_<port>".
 //
-// For example, Prefixed("habitat_") wires component gas's environmental_gas
-// output to an input named "habitat_gas_environmental_gas".
+// For example, Prefixed("metric_") wires component cpu's load output to an
+// input named "metric_cpu_load".
 func Prefixed(prefix string) *Autowire {
 	return &Autowire{
 		PluginName: "autowire:prefixed:" + prefix,

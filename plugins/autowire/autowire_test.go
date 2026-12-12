@@ -18,30 +18,30 @@ func TestAutowire(t *testing.T) {
 		// The consumer is added first, so it can only be wired by the second
 		// component's arrival -- which is the half that a one-directional
 		// implementation silently gets wrong.
-		fm, err := fmesh.New("m", fmesh.WithPlugins(Prefixed("env_")))
+		fm, err := fmesh.New("m", fmesh.WithPlugins(Prefixed("metric_")))
 		require.NoError(t, err)
 
 		require.NoError(t, fm.AddComponents(
-			mustComponent("body",
-				component.WithInputs("env_sun_uvi"),
-				component.WithActivationFunc(recordArrival("env_sun_uvi"))),
+			mustComponent("dashboard",
+				component.WithInputs("metric_cpu_load"),
+				component.WithActivationFunc(recordArrival("metric_cpu_load"))),
 		))
 		require.NoError(t, fm.AddComponents(
-			mustComponent("sun",
+			mustComponent("cpu",
 				component.WithInputs("i1"),
-				component.WithOutputs("uvi"),
+				component.WithOutputs("load"),
 				component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
-					return this.OutputByName("uvi").PutPayloads(7)
+					return this.OutputByName("load").PutPayloads(7)
 				})),
 		))
 
-		require.NoError(t, fm.Components().ByName("sun").InputByName("i1").
+		require.NoError(t, fm.Components().ByName("cpu").InputByName("i1").
 			PutSignals(signal.New("go")))
 		_, err = fm.Run(context.Background())
 		require.NoError(t, err)
 
-		assert.Equal(t, 7, fm.Components().ByName("body").State().Get("arrived"),
-			"the sun reached the body with no wiring written")
+		assert.Equal(t, 7, fm.Components().ByName("dashboard").State().Get("arrived"),
+			"the cpu load reached the dashboard with no wiring written")
 	})
 
 	t.Run("Broadcast feeds every same-named input", func(t *testing.T) {
@@ -55,10 +55,10 @@ func TestAutowire(t *testing.T) {
 				component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
 					return this.OutputByName("time").PutPayloads(1)
 				})),
-			mustComponent("heart",
+			mustComponent("logger",
 				component.WithInputs("time"),
 				component.WithActivationFunc(recordArrival("time"))),
-			mustComponent("lung",
+			mustComponent("alerter",
 				component.WithInputs("time"),
 				component.WithActivationFunc(recordArrival("time"))),
 		))
@@ -68,8 +68,8 @@ func TestAutowire(t *testing.T) {
 		_, err = fm.Run(context.Background())
 		require.NoError(t, err)
 
-		assert.Equal(t, 1, fm.Components().ByName("heart").State().Get("arrived"))
-		assert.Equal(t, 1, fm.Components().ByName("lung").State().Get("arrived"))
+		assert.Equal(t, 1, fm.Components().ByName("logger").State().Get("arrived"))
+		assert.Equal(t, 1, fm.Components().ByName("alerter").State().Get("arrived"))
 	})
 
 	t.Run("declining to name a port wires nothing", func(t *testing.T) {
@@ -80,7 +80,7 @@ func TestAutowire(t *testing.T) {
 			mustComponent("clock",
 				component.WithOutputs("not_time"),
 				component.WithActivationFunc(func(context.Context, *component.Component) error { return nil })),
-			mustComponent("heart",
+			mustComponent("logger",
 				component.WithInputs("time"),
 				component.WithActivationFunc(recordArrival("time"))),
 		))
@@ -133,7 +133,7 @@ func TestAutowire(t *testing.T) {
 				component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
 					return this.OutputByName("time").PutPayloads(1)
 				})),
-			mustComponent("heart",
+			mustComponent("logger",
 				component.WithInputs("time"),
 				component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
 					this.State().Set("received", this.InputByName("time").Signals().Len())
@@ -148,7 +148,7 @@ func TestAutowire(t *testing.T) {
 		_, err = fm.Run(context.Background())
 		require.NoError(t, err)
 
-		assert.Equal(t, 1, fm.Components().ByName("heart").State().Get("received"),
+		assert.Equal(t, 1, fm.Components().ByName("logger").State().Get("received"),
 			"the tick arrived once, not once per convention")
 	})
 
@@ -156,10 +156,10 @@ func TestAutowire(t *testing.T) {
 		fm, err := fmesh.New("m", fmesh.WithPlugins(Broadcast("time")))
 		require.NoError(t, err)
 
-		heart := mustComponent("heart",
+		logger := mustComponent("logger",
 			component.WithInputs("time"),
 			component.WithActivationFunc(func(context.Context, *component.Component) error { return nil }))
-		heart.InputByName("time").SetupHooks(func(hooks *port.Hooks) {
+		logger.InputByName("time").SetupHooks(func(hooks *port.Hooks) {
 			hooks.OnInboundPipe(func(context.Context, *port.InboundPipeContext) error {
 				return errors.New("refused")
 			})
@@ -169,7 +169,7 @@ func TestAutowire(t *testing.T) {
 			mustComponent("clock",
 				component.WithOutputs("time"),
 				component.WithActivationFunc(func(context.Context, *component.Component) error { return nil })),
-			heart,
+			logger,
 		)
 
 		require.Error(t, err)

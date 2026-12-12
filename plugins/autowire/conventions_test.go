@@ -14,7 +14,7 @@ import (
 )
 
 // Two conventions on one mesh: a clock drives everything that keeps time, two
-// environmental factors publish readings, and a body consumes all three.
+// probes publish readings, and a dashboard consumes all three.
 //
 // The point of the test is what is absent. Four components, five connections,
 // and not one PipeTo between components -- two naming conventions derive the
@@ -25,14 +25,14 @@ func TestAutowire_ConventionsWireWholeMesh(t *testing.T) {
 	fm, err := fmesh.New("conventions", fmesh.WithPlugins(
 		// Everything that declared an input called "time" hears the clock.
 		autowire.BroadcastAs("tick", "time"),
-		// Everything that asked for a factor by name gets it:
-		// sun's "uvi" output reaches the input named "env_sun_uvi".
-		autowire.Prefixed("env_"),
+		// Everything that asked for a metric by name gets it:
+		// cpu's "load" output reaches the input named "metric_cpu_load".
+		autowire.Prefixed("metric_"),
 	))
 	require.NoError(t, err)
 
 	assert.True(t, fm.HasPlugin("autowire:broadcast:tick->time"))
-	assert.True(t, fm.HasPlugin("autowire:prefixed:env_"))
+	assert.True(t, fm.HasPlugin("autowire:prefixed:metric_"))
 
 	// The clock is the only component that wires anything by hand, and only to
 	// itself: a loopback is not something a naming convention can express.
@@ -53,30 +53,30 @@ func TestAutowire_ConventionsWireWholeMesh(t *testing.T) {
 		}))
 	require.NoError(t, clock.LoopbackPipe("beat", "i1"))
 
-	sun := newComponent(t, "sun",
+	cpu := newComponent(t, "cpu",
 		component.WithInputs("time"),
-		component.WithOutputs("uvi"),
+		component.WithOutputs("load"),
 		component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
-			return this.OutputByName("uvi").PutPayloads(7)
+			return this.OutputByName("load").PutPayloads(7)
 		}))
 
-	air := newComponent(t, "air",
+	disk := newComponent(t, "disk",
 		component.WithInputs("time"),
-		component.WithOutputs("gas"),
+		component.WithOutputs("usage"),
 		component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
-			return this.OutputByName("gas").PutPayloads(21)
+			return this.OutputByName("usage").PutPayloads(21)
 		}))
 
-	body := newComponent(t, "body",
-		component.WithInputs("time", "env_sun_uvi", "env_air_gas"),
+	dashboard := newComponent(t, "dashboard",
+		component.WithInputs("time", "metric_cpu_load", "metric_disk_usage"),
 		component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
-			this.State().Upsert("uvi", func(old any) any {
+			this.State().Upsert("load", func(old any) any {
 				prev, _ := old.(int)
-				return prev + sumInts(this, "env_sun_uvi")
+				return prev + sumInts(this, "metric_cpu_load")
 			})
-			this.State().Upsert("gas", func(old any) any {
+			this.State().Upsert("usage", func(old any) any {
 				prev, _ := old.(int)
-				return prev + sumInts(this, "env_air_gas")
+				return prev + sumInts(this, "metric_disk_usage")
 			})
 			this.State().Upsert("ticks", func(old any) any {
 				prev, _ := old.(int)
@@ -85,16 +85,16 @@ func TestAutowire_ConventionsWireWholeMesh(t *testing.T) {
 			return nil
 		}))
 
-	// The body is added before anything it listens to, so most of its wiring can
+	// The dashboard is added before anything it listens to, so most of its wiring can
 	// only happen on the later arrivals. Order is not supposed to matter.
-	require.NoError(t, fm.AddComponents(body))
-	require.NoError(t, fm.AddComponents(sun, air, clock))
+	require.NoError(t, fm.AddComponents(dashboard))
+	require.NoError(t, fm.AddComponents(cpu, disk, clock))
 
 	t.Run("the conventions derived the graph", func(t *testing.T) {
 		assert.Equal(t, 3, clock.OutputByName("tick").Pipes().Len(),
-			"the tick reaches sun, air and body -- but not the clock itself")
-		assert.Equal(t, 1, sun.OutputByName("uvi").Pipes().Len())
-		assert.Equal(t, 1, air.OutputByName("gas").Pipes().Len())
+			"the tick reaches cpu, disk and dashboard -- but not the clock itself")
+		assert.Equal(t, 1, cpu.OutputByName("load").Pipes().Len())
+		assert.Equal(t, 1, disk.OutputByName("usage").Pipes().Len())
 		assert.Equal(t, 1, clock.OutputByName("beat").Pipes().Len(),
 			"only the hand-written loopback")
 	})
@@ -104,12 +104,12 @@ func TestAutowire_ConventionsWireWholeMesh(t *testing.T) {
 	require.NoError(t, err)
 
 	t.Run("signals flowed over the derived pipes", func(t *testing.T) {
-		assert.Equal(t, 3, body.State().Get("ticks"), "three ticks reached the body")
-		// The sun and air publish on every tick they hear, so all three readings
+		assert.Equal(t, 3, dashboard.State().Get("ticks"), "three ticks reached the dashboard")
+		// The cpu and disk probes publish on every tick they hear, so all three readings
 		// arrive -- each one cycle behind the tick that produced it, since the
-		// clock reaches the body and the factors in the same cycle.
-		assert.Equal(t, 3*7, body.State().Get("uvi"))
-		assert.Equal(t, 3*21, body.State().Get("gas"))
+		// clock reaches the dashboard and the probes in the same cycle.
+		assert.Equal(t, 3*7, dashboard.State().Get("load"))
+		assert.Equal(t, 3*21, dashboard.State().Get("usage"))
 	})
 
 	t.Run("a second run works on the same wiring", func(t *testing.T) {
@@ -118,7 +118,7 @@ func TestAutowire_ConventionsWireWholeMesh(t *testing.T) {
 		_, err := fm.Run(context.Background())
 		require.NoError(t, err)
 
-		assert.Equal(t, 6, body.State().Get("ticks"), "three more ticks reached the body")
+		assert.Equal(t, 6, dashboard.State().Get("ticks"), "three more ticks reached the dashboard")
 	})
 }
 

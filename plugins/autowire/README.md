@@ -1,7 +1,7 @@
 # autowire: pipes by naming convention
 
 Big meshes have a lot of obvious wiring: everything that keeps time gets the clock, everything that
-needs the weather gets the weather. Written by hand, that is a list to maintain. Forget one entry
+reads a metric gets that metric. Written by hand, that is a list to maintain. Forget one entry
 and nothing fails: the component just waits for inputs that never come.
 
 `autowire.Autowire` derives that list from a rule. The rule maps an output port to the name of the
@@ -16,7 +16,7 @@ fm, err := fmesh.New("mesh",
 
 // No PipeTo calls: every output named "time" is piped
 // to every input named "time".
-err = fm.AddComponents(clock, heart, lung)
+err = fm.AddComponents(clock, logger, alerter)
 ```
 
 ## Conventions
@@ -25,7 +25,7 @@ err = fm.AddComponents(clock, heart, lung)
 |-------------|------|
 | `autowire.Broadcast("time")` | every output named `time` → every input named `time` |
 | `autowire.BroadcastAs("tick", "time")` | every output named `tick` → every input named `time` |
-| `autowire.Prefixed("env_")` | an output → the input named `<prefix><component>_<port>`, e.g. `env_sun_uvi` |
+| `autowire.Prefixed("metric_")` | an output → the input named `<prefix><component>_<port>`, e.g. `metric_cpu_load` |
 | `&autowire.Autowire{InputNameFor: func(source *component.Component, output *port.Port) string {...}}` | your own rule; return `""` to skip |
 
 Wiring runs **in both directions** each time a component is added. The new component's inputs
@@ -37,9 +37,9 @@ the order of `AddComponents` does not matter.
 One plugin holds one rule. For more rules, register more plugins:
 
 ```go
-fm, err := fmesh.New("habitat", fmesh.WithPlugins(
+fm, err := fmesh.New("telemetry", fmesh.WithPlugins(
     autowire.BroadcastAs("tick", "time"),
-    autowire.Prefixed("env_"),
+    autowire.Prefixed("metric_"),
 ))
 ```
 
