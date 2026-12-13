@@ -11,4 +11,5 @@ use (
 	./plugins/profiler
 	./stores/files
 	./tools/debugger
+	./tools/expr2mesh
 )
