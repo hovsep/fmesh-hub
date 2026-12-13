@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
-# Builds the static coverage site, one section per module. The Coverage
-# workflow of hovsep/fmesh runs it and publishes the result at
-# https://hovsep.github.io/fmesh/hub/:
-#   index.html               total, per-module and per-package coverage
+# Builds the coverage report the Coverage workflow publishes on the ci-coverage
+# branch, one section per module:
+#   README.md                total, per-module and per-package coverage
 #   coverage.svg             badge for the root README (all modules together)
 #   <module>/coverage.svg    badge for the module's README
 #   <module>/coverage.html   go tool cover -html output
@@ -90,8 +89,8 @@ for m in "${modules[@]}"; do
 	badge "$p" "$out/$m/coverage.svg"
 	all_covered=$((all_covered + covered))
 	all_total=$((all_total + total))
-	module_rows+="<tr><td><code>${m}</code></td><td>${p}%</td><td>${covered} / ${total}</td><td><a href=\"${m}/coverage.html\">source</a> · <a href=\"${m}/coverage.out\">profile</a></td></tr>"$'\n'
-	package_rows+=$(awk '{ printf "<tr><td><code>%s</code></td><td>%.1f%%</td><td>%d / %d</td></tr>\n", $1, $3 ? 100 * $2 / $3 : 0, $2, $3 }' <<<"$per_package")$'\n'
+	module_rows+="| \`${m}\` | ${p}% | ${covered} / ${total} | [source](${m}/coverage.html) · [profile](${m}/coverage.out) |"$'\n'
+	package_rows+=$(awk '{ printf "| `%s` | %.1f%% | %d / %d |\n", $1, $3 ? 100 * $2 / $3 : 0, $2, $3 }' <<<"$per_package")$'\n'
 	echo "$m: ${p}% (${covered}/${total})"
 done
 
@@ -99,41 +98,24 @@ total_percent=$(percent "$all_covered" "$all_total")
 badge "$total_percent" "$out/coverage.svg"
 commit=${GITHUB_SHA:-$(git rev-parse HEAD 2>/dev/null || echo unknown)}
 
-cat > "$out/index.html" <<HTML
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>fmesh-hub test coverage</title>
-<style>
-body { font-family: system-ui, sans-serif; max-width: 48rem; margin: 2rem auto; padding: 0 1rem; color: #222; }
-table { border-collapse: collapse; width: 100%; margin-bottom: 2rem; }
-td, th { text-align: left; padding: .3rem .6rem; border-bottom: 1px solid #ddd; }
-</style>
-</head>
-<body>
-<h1>fmesh-hub test coverage: ${total_percent}%</h1>
-<p>${all_covered} of ${all_total} statements over ${#modules[@]} modules, each measured from its own
-<code>go.mod</code> with <code>go test -coverpkg=./... ./...</code> on
-<a href="https://github.com/hovsep/fmesh-hub/commit/${commit}"><code>${commit:0:12}</code></a>.
-Every module has its own badge at <code>&lt;module&gt;/coverage.svg</code>.</p>
-<p><a href="https://github.com/hovsep/fmesh-hub">repository</a> ·
-<a href="https://hovsep.github.io/fmesh/">fmesh coverage</a></p>
-<h2>Modules</h2>
-<table>
-<thead><tr><th>Module</th><th>Coverage</th><th>Statements</th><th>Report</th></tr></thead>
-<tbody>
-${module_rows}</tbody>
-</table>
-<h2>Packages</h2>
-<table>
-<thead><tr><th>Package</th><th>Coverage</th><th>Statements</th></tr></thead>
-<tbody>
-${package_rows}</tbody>
-</table>
-</body>
-</html>
-HTML
+cat > "$out/README.md" <<MD
+# fmesh-hub test coverage: ${total_percent}%
+
+${all_covered} of ${all_total} statements over ${#modules[@]} modules, each measured from its own
+\`go.mod\` with \`go test -coverpkg=./... ./...\` on
+[\`${commit:0:12}\`](https://github.com/hovsep/fmesh-hub/commit/${commit}).
+Every module has its own badge at \`<module>/coverage.svg\`.
+
+## Modules
+
+| Module | Coverage | Statements | Report |
+|---|---|---|---|
+${module_rows}
+## Packages
+
+| Package | Coverage | Statements |
+|---|---|---|
+${package_rows}
+MD
 
 echo "total: ${total_percent}% (${all_covered}/${all_total})"

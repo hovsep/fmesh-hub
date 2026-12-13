@@ -1,6 +1,6 @@
 # expr2mesh: an expression as a mesh
 
-[![coverage](https://hovsep.github.io/fmesh/hub/tools/expr2mesh/coverage.svg)](https://hovsep.github.io/fmesh/hub/)
+[![coverage](https://raw.githubusercontent.com/hovsep/fmesh-hub/ci-coverage/tools/expr2mesh/coverage.svg)](https://github.com/hovsep/fmesh-hub/tree/ci-coverage)
 
 `expr2mesh` turns an expression string into an F-Mesh mesh. Every node of the syntax tree becomes
 a component, every parent/child edge a pipe, and the root's value is the result:
