@@ -232,23 +232,63 @@ func (b *builder) call(n *ast.CallNode, name string, fn any, scope map[string]in
 
 // opaque evaluates the whole subtree with expr. Its inputs are the free
 // identifiers of the subtree: let bindings and variables from outside it.
+//
+// Inside the compiled program $env would be the node's own environment, not
+// the expression's, so a subtree that uses $env is compiled with it renamed
+// to an ordinary identifier, which gets the whole environment as argument.
 func (b *builder) opaque(n ast.Node, scope map[string]int) (int, error) {
 	label := n.String()
-	program, err := b.compile(label)
+	free := freeIdentifiers(n)
+	src, envAlias := label, ""
+	if slices.Contains(free, envName) {
+		var err error
+		if src, envAlias, err = renameEnv(label, free); err != nil {
+			return 0, fmt.Errorf("compile %q: %w", label, err)
+		}
+	}
+	program, err := b.compile(src)
 	if err != nil {
 		return 0, fmt.Errorf("compile %q: %w", label, err)
 	}
 	out := &node{kind: kindOpaque, label: label, program: program}
-	for _, name := range freeIdentifiers(n) {
+	for _, name := range free {
 		if _, isFunc := b.funcs[name]; isFunc {
 			if _, shadowed := scope[name]; !shadowed {
 				continue // passed in the environment
 			}
 		}
+		argName := name
+		if name == envName {
+			argName = envAlias
+		}
 		out.args = append(out.args, b.resolve(name, scope))
-		out.argNames = append(out.argNames, name)
+		out.argNames = append(out.argNames, argName)
 	}
 	return b.add(out), nil
+}
+
+// renameEnv rewrites every $env in src to an identifier that is not among
+// the subtree's free identifiers, and returns the new source and that name.
+func renameEnv(src string, free []string) (renamed, alias string, err error) {
+	alias = "env_"
+	for slices.Contains(free, alias) {
+		alias += "_"
+	}
+	tree, err := parser.Parse(src)
+	if err != nil {
+		return "", "", err
+	}
+	ast.Walk(&tree.Node, envRenamer(alias))
+	return tree.Node.String(), alias, nil
+}
+
+// envRenamer replaces $env identifiers with another name.
+type envRenamer string
+
+func (r envRenamer) Visit(n *ast.Node) { //nolint:gocritic // signature set by ast.Visitor
+	if id, ok := (*n).(*ast.IdentifierNode); ok && id.Value == envName {
+		ast.Patch(n, &ast.IdentifierNode{Value: string(r)})
+	}
 }
 
 // freeIdentifiers lists the identifiers n uses that no let inside n binds at
