@@ -42,6 +42,10 @@ digraph  {
 				</tr>
 				
 				<tr>
+					<td>State store failed:</td><td>0</td>
+				</tr>
+				
+				<tr>
 					<td>Waiting for input (clear):</td><td>0</td>
 				</tr>
 				
