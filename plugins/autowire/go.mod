@@ -3,7 +3,7 @@ module github.com/hovsep/fmesh-hub/plugins/autowire
 go 1.27
 
 require (
-	github.com/hovsep/fmesh v1.18.1-0.20261213101234-46cfee1c8e4a
+	github.com/hovsep/fmesh v1.18.1-0.20261213133040-e5d911b478b8
 	github.com/stretchr/testify v1.12.1
 )
 
