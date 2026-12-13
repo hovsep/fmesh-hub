@@ -1,0 +1,26 @@
+body { margin: 0; font-family: system-ui, sans-serif; color: #222; background: #fafafa; }
+header { display: flex; gap: .6rem; align-items: center; padding: .6rem 1rem; border-bottom: 1px solid #ddd; background: #fff; }
+header h1 { font-size: 1.1rem; margin: 0 1rem 0 0; }
+#status { font-family: monospace; margin-right: auto; }
+button { font: inherit; padding: .3rem .9rem; cursor: pointer; }
+button:disabled { cursor: default; opacity: .5; }
+main { display: grid; grid-template-columns: 1fr 22rem; height: calc(100vh - 3.2rem); }
+#graph-panel { overflow: auto; }
+aside { border-left: 1px solid #ddd; background: #fff; overflow: auto; padding: 0 1rem; }
+h2 { font-size: .95rem; margin: 1rem 0 .4rem; }
+ul { list-style: none; padding: 0; margin: 0; font-family: monospace; font-size: .85rem; }
+li { padding: .15rem 0; }
+.hint { color: #777; font-size: .8rem; }
+.error { color: #b00; }
+.comp rect { fill: #fff; stroke: #555; stroke-width: 1.2; }
+.comp.will-run rect { fill: #e8f0ff; stroke: #2a5bd7; }
+.comp.activated rect { stroke: #1a7f37; stroke-width: 2.5; }
+.comp.failed rect { stroke: #b00; stroke-width: 2.5; }
+.comp.break rect { stroke-dasharray: 5 3; stroke: #b00; }
+.comp text { font-size: 12px; font-family: monospace; }
+.comp .name { font-weight: bold; cursor: pointer; }
+.port { cursor: pointer; }
+.port.has-signals { fill: #2a5bd7; font-weight: bold; }
+.port.break { text-decoration: underline; fill: #b00; }
+.pipe { stroke: #999; fill: none; marker-end: url(#arrow); }
+pre { white-space: pre-wrap; font-size: .8rem; background: #f4f4f4; padding: .4rem; }

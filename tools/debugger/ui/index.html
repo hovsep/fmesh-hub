@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F-Mesh debugger</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1 id="mesh">F-Mesh debugger</h1>
+  <span id="status"></span>
+  <button id="step" title="Run one cycle">Step</button>
+  <button id="continue" title="Run to the next breakpoint">Continue</button>
+  <button id="pause" title="Pause before the next cycle">Pause</button>
+</header>
+<main>
+  <section id="graph-panel">
+    <svg id="graph" role="img" aria-label="mesh graph"></svg>
+  </section>
+  <aside>
+    <section>
+      <h2>Breakpoints</h2>
+      <ul id="breakpoints"></ul>
+      <p class="hint">Click a component to break when it activates, a port to break when it receives signals.</p>
+    </section>
+    <section>
+      <h2>Last cycle</h2>
+      <ul id="last-cycle"></ul>
+    </section>
+    <section>
+      <h2 id="detail-title">Details</h2>
+      <div id="detail"><p class="hint">Hover a component.</p></div>
+    </section>
+  </aside>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
