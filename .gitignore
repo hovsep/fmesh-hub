@@ -15,8 +15,12 @@
 *.out
 coverage.*
 !coverage.go
+!.github/workflows/coverage.yml
 *.coverprofile
 profile.cov
+
+# Coverage site built by `make cover-site`
+_site/
 
 # Dependency directories (remove the comment below to include it)
 # vendor/

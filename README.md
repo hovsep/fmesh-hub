@@ -1,5 +1,7 @@
 # fmesh-hub
 
+[![coverage](https://hovsep.github.io/fmesh-hub/coverage.svg)](https://hovsep.github.io/fmesh-hub/)
+
 Extensions for [F-Mesh](https://github.com/hovsep/fmesh): plugins, tools, wrappers, reusable
 components and ready-to-use meshes.
 
