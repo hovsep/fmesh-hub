@@ -25,9 +25,9 @@ const timelineEvictionShare = 4
 //
 // A cycle's drain runs after its AfterCycle hook, so SignalsMoved is filled in
 // after Duration is. Two consequences: the last cycle of a run always reports
-// zero signals moved, because the run stops before draining it; and a Duration of
-// zero on a record means the cycle never reached AfterCycle, which is a hook that
-// panicked rather than an instant cycle.
+// zero signals moved, because the run stops before draining it; and a Duration
+// of zero means the cycle never reached our AfterCycle hook (an earlier
+// AfterCycle hook panicked), not an instant cycle.
 type CycleRecord struct {
 	// Run is the 1-based index of the run this cycle belongs to. Cycle numbers
 	// restart at 1 on every run, so Number alone is not a unique x-axis once

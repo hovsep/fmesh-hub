@@ -57,20 +57,14 @@ func with(name string, inputNameFor func(*component.Component, *port.Port) strin
 // fm.HasPlugin(autowire.PluginPrefix + "broadcast:time->time") finds one.
 const PluginPrefix = "autowire:"
 
-// autowire is the mesh plugin every option adds. It pipes components together
-// by naming convention: an input named by inputNameFor(source, output) is wired
-// to that output.
-//
-// Wiring happens in both directions as components are added, so the order of
-// AddComponents does not matter. A component must carry its ports when it is
-// added, though: arrival is the only moment it is looked at, so ports added
-// later with AddInputs/AddOutputs are never wired, and nothing reports it.
+// autowire is the mesh plugin every option adds: an input named
+// inputNameFor(source, output) is wired to that output, in either arrival order.
+// Ports added after a component arrives are never wired.
 type autowire struct {
 	name         string
 	inputNameFor func(source *component.Component, output *port.Port) string
 }
 
-// autowire is a mesh plugin: the compiler rejects it anywhere else.
 var _ fmesh.Plugin = (*autowire)(nil)
 
 func (a *autowire) Name() string { return a.name }

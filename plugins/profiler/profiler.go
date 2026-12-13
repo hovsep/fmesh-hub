@@ -125,7 +125,6 @@ type Profiler struct {
 	runIndex int
 }
 
-// Profiler is a mesh plugin: the compiler rejects it anywhere else.
 var _ fmesh.Plugin = (*Profiler)(nil)
 
 // New returns a plugin measuring the given dimensions, which are OR'd together.
@@ -222,16 +221,9 @@ func (p *Profiler) initTiming(hooks *fmesh.Hooks) {
 	})
 }
 
-// labelGoroutines tags each activation with runtime/pprof labels naming the
-// mesh and the component. BeforeActivation runs on the goroutine that runs the
-// activation, and AfterActivation puts back the run context's labels, because
-// that goroutine is a worker that goes on to activate other components. CPU
-// profiles can then be focused per component
-// (go tool pprof -tagfocus=fmesh.component=NAME), and since Go 1.27 tracebacks,
-// including a PanicError's stack, carry the labels in their header.
-//
-// WithLabels merges with whatever the run context already carries, so labels
-// the caller set with pprof.Do survive.
+// labelGoroutines sets the pprof labels fmesh.mesh and fmesh.component for each
+// activation and restores the run context's labels after it, because workers are
+// reused. Labels the caller set with pprof.Do are kept.
 func labelGoroutines(meshName string, c *component.Component) error {
 	labels := pprof.Labels("fmesh.mesh", meshName, "fmesh.component", c.Name())
 	return c.SetupHooks(func(hooks *component.Hooks) {
@@ -246,17 +238,10 @@ func labelGoroutines(meshName string, c *component.Component) error {
 	})
 }
 
-// instrument times one component's activations.
-//
-// Components activate concurrently, so the start times live in a map under the
-// same lock as the stats rather than in a field. Every component in a cycle
-// therefore queues on this one mutex, and the goal is to keep that queueing
-// outside the measured window: the start is stamped as late as possible (inside
-// the lock, just before the activation function starts) and the end as
-// early as possible (before the lock, the instant the activation finished).
-//
-// Do not stamp the start before its lock: that moves the BeforeActivation
-// contention into the window, where it dominates.
+// instrument times one component's activations. Components activate
+// concurrently, so start times live in a map under p.mu. The start is stamped
+// inside the lock and the end before it, which keeps lock contention out of the
+// measured window; stamping the start before the lock would let it dominate.
 func (p *Profiler) instrument(c *component.Component) error {
 	return c.SetupHooks(func(hooks *component.Hooks) {
 		hooks.BeforeActivation(func(_ context.Context, this *component.Component) error {
@@ -326,10 +311,6 @@ type ComponentStat struct {
 
 // TopN returns the n components that activated most often, busiest first.
 // An n of zero or less returns nothing.
-//
-// "Hottest" and "slowest" are different questions and this answers the first:
-// a component that activates on every cycle and does almost nothing can matter
-// more than one that is individually slow but rarely runs.
 func (p *Profiler) TopN(n int) []ComponentStat {
 	stats := p.Components()
 	slices.SortFunc(stats, func(a, b ComponentStat) int {
