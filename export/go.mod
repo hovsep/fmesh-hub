@@ -6,5 +6,5 @@ require (
 	github.com/emicklei/dot v1.9.2
 	github.com/hovsep/fmesh v1.18.1-0.20261213120654-765f0ff696c7
 	github.com/stretchr/testify v1.12.1
-	go.yaml.in/yaml/v3 v3.0.5
+	go.yaml.in/yaml/v3 v3.0.6
 )
