@@ -72,7 +72,7 @@ func takeSnapshot(fm *fmesh.FMesh, cycleNumber int, last []Activation, mode Mode
 			Name:        c.Name(),
 			Description: c.Description(),
 			Meta:        textMap(c.Meta().All()),
-			State:       textMap(c.State()),
+			State:       textMap(c.State().All()),
 			Inputs:      ports(c.Inputs().All()),
 			Outputs:     ports(c.Outputs().All()),
 		}
