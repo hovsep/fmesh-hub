@@ -89,7 +89,7 @@ for m in "${modules[@]}"; do
 	badge "$p" "$out/$m/coverage.svg"
 	all_covered=$((all_covered + covered))
 	all_total=$((all_total + total))
-	module_rows+="| \`${m}\` | ${p}% | ${covered} / ${total} | [source](${m}/coverage.html) · [profile](${m}/coverage.out) |"$'\n'
+	module_rows+="| \`${m}\` | ${p}% | ${covered} / ${total} | [source HTML (download)](${m}/coverage.html) · [profile](${m}/coverage.out) |"$'\n'
 	package_rows+=$(awk '{ printf "| `%s` | %.1f%% | %d / %d |\n", $1, $3 ? 100 * $2 / $3 : 0, $2, $3 }' <<<"$per_package")$'\n'
 	echo "$m: ${p}% (${covered}/${total})"
 done
