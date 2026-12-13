@@ -169,6 +169,9 @@ type Cron struct {
 	initialized  bool
 }
 
+// Cron is a mesh plugin: the compiler rejects it anywhere else.
+var _ fmesh.Plugin = (*Cron)(nil)
+
 // New returns a mesh plugin that runs the given schedules. Cycle numbers start
 // at 1 in every Run, and so does each schedule: WithTimes counts per run.
 //
