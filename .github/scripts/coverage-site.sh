@@ -53,7 +53,12 @@ package_rows=""
 for m in "${modules[@]}"; do
 	mkdir -p "$out/$m"
 	profile="$out/$m/coverage.out"
-	(cd "$root/$m" && GOWORK=off go test -coverpkg=./... -coverprofile="$profile" ./... >/dev/null)
+	# go test prints failures on stdout: keep it, and show it when a test fails.
+	if ! log=$(cd "$root/$m" && GOWORK=off go test -coverpkg=./... -coverprofile="$profile" ./... 2>&1); then
+		printf '%s\n' "$log" >&2
+		echo "tests failed in $m" >&2
+		exit 1
+	fi
 	(cd "$root/$m" && GOWORK=off go tool cover -html="$profile" -o "$out/$m/coverage.html")
 	path=$(cd "$root/$m" && GOWORK=off go list -m)
 
