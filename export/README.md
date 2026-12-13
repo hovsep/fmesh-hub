@@ -68,7 +68,7 @@ see frames while the mesh runs, export from an `AfterCycle` hook:
 
 ```go
 e := mermaid.New()
-fm.SetupHooks(func(h *fmesh.Hooks) {
+err := fm.SetupHooks(func(h *fmesh.Hooks) {
     h.AfterCycle(func(ctx context.Context, cc *fmesh.CycleContext) error {
         frame, err := e.ExportCycle(cc.FMesh, cc.Cycle)
         if err != nil {
@@ -78,6 +78,9 @@ fm.SetupHooks(func(h *fmesh.Hooks) {
         return nil
     })
 })
+if err != nil {
+    return err
+}
 ```
 
 ### Any format through one interface

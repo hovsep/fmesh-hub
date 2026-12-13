@@ -233,13 +233,13 @@ func TestExporter_ExportCycleFromHook(t *testing.T) {
 	e := New()
 	fm := pairMesh(t, true)
 	var frames []string
-	fm.SetupHooks(func(h *fmesh.Hooks) {
+	require.NoError(t, fm.SetupHooks(func(h *fmesh.Hooks) {
 		h.AfterCycle(func(_ context.Context, cc *fmesh.CycleContext) error {
 			chart, err := e.ExportCycle(cc.FMesh, cc.Cycle)
 			frames = append(frames, string(chart))
 			return err
 		})
-	})
+	}))
 
 	ri, err := fm.Run(t.Context())
 	require.NoError(t, err)
