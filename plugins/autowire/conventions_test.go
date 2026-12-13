@@ -22,17 +22,17 @@ import (
 // Adding a fifth component that declares an input named "time" would wire it to
 // the clock with no edit anywhere.
 func TestAutowire_ConventionsWireWholeMesh(t *testing.T) {
-	fm, err := fmesh.New("conventions", fmesh.WithPlugins(
+	fm, err := fmesh.New("conventions",
 		// Everything that declared an input called "time" hears the clock.
-		autowire.BroadcastAs("tick", "time"),
+		autowire.WithBroadcastAs("tick", "time"),
 		// Everything that asked for a metric by name gets it:
 		// cpu's "load" output reaches the input named "metric_cpu_load".
-		autowire.Prefixed("metric_"),
-	))
+		autowire.WithPrefixed("metric_"),
+	)
 	require.NoError(t, err)
 
-	assert.True(t, fm.HasPlugin("autowire:broadcast:tick->time"))
-	assert.True(t, fm.HasPlugin("autowire:prefixed:metric_"))
+	assert.True(t, fm.HasPlugin(autowire.PluginPrefix+"broadcast:tick->time"))
+	assert.True(t, fm.HasPlugin(autowire.PluginPrefix+"prefixed:metric_"))
 
 	// The clock is the only component that wires anything by hand, and only to
 	// itself: a loopback is not something a naming convention can express.

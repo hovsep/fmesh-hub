@@ -18,7 +18,7 @@ func TestAutowire(t *testing.T) {
 		// The consumer is added first, so it can only be wired by the second
 		// component's arrival -- which is the half that a one-directional
 		// implementation silently gets wrong.
-		fm, err := fmesh.New("m", fmesh.WithPlugins(Prefixed("metric_")))
+		fm, err := fmesh.New("m", WithPrefixed("metric_"))
 		require.NoError(t, err)
 
 		require.NoError(t, fm.AddComponents(
@@ -45,7 +45,7 @@ func TestAutowire(t *testing.T) {
 	})
 
 	t.Run("Broadcast feeds every same-named input", func(t *testing.T) {
-		fm, err := fmesh.New("m", fmesh.WithPlugins(Broadcast("time")))
+		fm, err := fmesh.New("m", WithBroadcast("time"))
 		require.NoError(t, err)
 
 		require.NoError(t, fm.AddComponents(
@@ -73,7 +73,7 @@ func TestAutowire(t *testing.T) {
 	})
 
 	t.Run("declining to name a port wires nothing", func(t *testing.T) {
-		fm, err := fmesh.New("m", fmesh.WithPlugins(Broadcast("time")))
+		fm, err := fmesh.New("m", WithBroadcast("time"))
 		require.NoError(t, err)
 
 		require.NoError(t, fm.AddComponents(
@@ -90,17 +90,17 @@ func TestAutowire(t *testing.T) {
 	})
 
 	t.Run("a plugin with no naming rule fails construction", func(t *testing.T) {
-		fm, err := fmesh.New("m", fmesh.WithPlugins(&Autowire{}))
+		fm, err := fmesh.New("m", WithRule("none", nil))
 
 		require.Error(t, err)
-		require.ErrorContains(t, err, "InputNameFor must be set")
+		require.ErrorContains(t, err, "autowire:none: the rule must not be nil")
 		assert.Nil(t, fm)
 	})
 
 	t.Run("naming an input the destination does not have wires nothing", func(t *testing.T) {
 		// Distinct from declining: the rule does name a port, there is just no
 		// such input on this component.
-		fm, err := fmesh.New("m", fmesh.WithPlugins(Broadcast("time")))
+		fm, err := fmesh.New("m", WithBroadcast("time"))
 		require.NoError(t, err)
 
 		require.NoError(t, fm.AddComponents(
@@ -118,12 +118,9 @@ func TestAutowire(t *testing.T) {
 	t.Run("two conventions agreeing on a pair wire it once", func(t *testing.T) {
 		// Pipes are not deduplicated and a port flushes once per pipe, so a
 		// second identical pipe would deliver every signal twice.
-		everythingIsTime := &Autowire{
-			PluginName:   "autowire:everything-is-time",
-			InputNameFor: func(*component.Component, *port.Port) string { return "time" },
-		}
+		everythingIsTime := WithRule("everything-is-time", func(*component.Component, *port.Port) string { return "time" })
 
-		fm, err := fmesh.New("m", fmesh.WithPlugins(Broadcast("time"), everythingIsTime))
+		fm, err := fmesh.New("m", WithBroadcast("time"), everythingIsTime)
 		require.NoError(t, err)
 
 		require.NoError(t, fm.AddComponents(
@@ -152,8 +149,13 @@ func TestAutowire(t *testing.T) {
 			"the tick arrived once, not once per convention")
 	})
 
+	t.Run("the same convention twice is a duplicate plugin", func(t *testing.T) {
+		_, err := fmesh.New("m", WithBroadcast("time"), WithBroadcastAs("time", "time"))
+		require.ErrorContains(t, err, "plugin autowire:broadcast:time->time already registered")
+	})
+
 	t.Run("a failing pipe fails AddComponents", func(t *testing.T) {
-		fm, err := fmesh.New("m", fmesh.WithPlugins(Broadcast("time")))
+		fm, err := fmesh.New("m", WithBroadcast("time"))
 		require.NoError(t, err)
 
 		logger := mustComponent("logger",
