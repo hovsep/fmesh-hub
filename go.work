@@ -9,4 +9,5 @@ use (
 	./export
 	./plugins/autowire
 	./plugins/profiler
+	./tools/debugger
 )
