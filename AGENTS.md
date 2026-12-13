@@ -17,7 +17,7 @@ meant to be read goes in [fmesh-examples](https://github.com/hovsep/fmesh-exampl
 
 - Every extension is its own Go module: `<category>/<name>/go.mod`, with the module path
   `github.com/hovsep/fmesh-hub/<category>/<name>`. Categories: `plugins`, `components`, `meshes`,
-  `tools`, plus `export/` at the top level.
+  `stores`, `tools`, plus `export/` at the top level.
 - There is no `go.mod` at the root. `go.work` lists every module, for local work only.
 - A module may depend on another hub module only through a released version in its `go.mod`.
   Never add a `replace` directive: consumers ignore it, and the release workflow rejects it.
