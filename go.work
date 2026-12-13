@@ -10,6 +10,7 @@ use (
 	./plugins/autowire
 	./plugins/cron
 	./plugins/profiler
+	./plugins/typecheck
 	./stores/files
 	./tools/debugger
 	./tools/expr2mesh
