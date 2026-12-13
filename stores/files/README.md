@@ -1,0 +1,60 @@
+# stores/files: component State in files
+
+[![coverage](https://hovsep.github.io/fmesh-hub/stores/files/coverage.svg)](https://hovsep.github.io/fmesh-hub/)
+
+fmesh keeps a component's `State()` in a state store when one is set (`fmesh.WithStateStore`,
+`component.WithStateStore`). fmesh itself ships the contract (`statestore.Store`), the Gob and
+JSON codecs and an in-memory store. This module is a store that outlives the process: one JSON
+file per scope in a directory.
+
+## Install
+
+```sh
+go get github.com/hovsep/fmesh-hub/stores/files
+```
+
+## Use
+
+```go
+import "github.com/hovsep/fmesh-hub/stores/files"
+
+store, err := files.New("/var/lib/myapp/state")
+if err != nil {
+    return err
+}
+fm, err := fmesh.New("app", fmesh.WithStateStore(store))
+```
+
+Every component of the mesh now loads its State from `dir` before its first activation and writes
+changes back after every activation that succeeds or waits. A failed activation rolls State back.
+How loading, committing and rollback work is described in the fmesh wiki (Component, "Keeping
+state in a store").
+
+## The files
+
+- One file per scope (`mesh name/component name`, with the optional scope prefix in front). The
+  scope is URL-escaped into the file name, so `app/counter` is `app%2Fcounter.json`.
+- The file is a JSON object of key to value bytes (base64). With `component.WithStateCodec(statestore.JSON())`
+  those bytes are themselves JSON, readable by other systems; with the default Gob codec they keep
+  Go types exactly.
+- A save writes a temporary file, syncs it, renames it over the old one and syncs the directory,
+  so a crash leaves the old or the new file, never half of one.
+- A scope whose last key is deleted removes its file.
+- One lock per directory covers all scopes and every `Store` on that directory in the process.
+  Two processes writing the same scope is last-write-wins.
+- The directory sync after the rename is best effort: once the new file is in place, `Save`
+  reports success.
+- File names have limits the store does not hide: on a case-insensitive file system, scopes that
+  differ only in case share a file; a scope whose escaped name passes 255 bytes (each non-ASCII
+  byte escapes to 3) cannot be saved; on Windows, reserved names such as `con` or `nul` fail.
+
+## Tests
+
+The store passes fmesh's conformance suite, `statestoretest.Run`, plus tests for restarts, the
+file layout and broken files. Write your own store the same way:
+
+```go
+func TestMyStore(t *testing.T) {
+    statestoretest.Run(t, func(t *testing.T) statestore.Store { return newMyStore(t) })
+}
+```
