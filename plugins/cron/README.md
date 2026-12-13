@@ -1,5 +1,7 @@
 # cron: run a job every N-th cycle
 
+[![coverage](https://hovsep.github.io/fmesh-hub/plugins/cron/coverage.svg)](https://hovsep.github.io/fmesh-hub/)
+
 Simulations need clocks, load generators need periodic injection, long runs need a sample every
 so often. All of that is "do X on cycle N, 2N, 3N", and a `BeforeCycle` hook with
 `cycle % n` does it, once. `cron` gives the pattern a name, plus offsets, limits and several
