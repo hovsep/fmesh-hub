@@ -90,6 +90,7 @@ func defaultStyle() *style {
 			fmeshcomponent.ActivationCodeWaitingForInputsClear: {attrColor: "blue"},
 			fmeshcomponent.ActivationCodeWaitingForInputsKeep:  {attrColor: "purple"},
 			fmeshcomponent.ActivationCodeHookFailed:            {attrColor: "orange"},
+			fmeshcomponent.ActivationCodeStateFailed:           {attrColor: "brown"},
 		},
 		componentLabel: "𝑓",
 	}
