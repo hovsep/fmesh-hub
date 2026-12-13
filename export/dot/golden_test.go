@@ -38,7 +38,9 @@ func TestExporter_Golden(t *testing.T) {
 	require.NoError(t, err)
 	assertGolden(t, "calc-static", static)
 
-	for i, graph := range runAndExportCycles(t, e, fm) {
+	graphs := runAndExportCycles(t, e, fm)
+	require.Len(t, graphs, 3, "one golden per cycle; fewer cycles would skip them silently")
+	for i, graph := range graphs {
 		assertGolden(t, fmt.Sprintf("calc-cycle-%d", i+1), []byte(graph))
 	}
 }

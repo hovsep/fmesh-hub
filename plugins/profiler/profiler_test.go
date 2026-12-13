@@ -119,6 +119,10 @@ func TestProfiler_RanksByActivationCount(t *testing.T) {
 	require.Len(t, top, 2)
 	assert.Equal(t, "looper", top[0].Component, "the busiest component comes first")
 	assert.Greater(t, top[0].Count, top[1].Count)
+
+	top1 := p.TopN(1)
+	require.Len(t, top1, 1, "TopN truncates to n when n is below the number of components")
+	assert.Equal(t, "looper", top1[0].Component)
 }
 
 func TestProfiler_TiesBreakOnName(t *testing.T) {
