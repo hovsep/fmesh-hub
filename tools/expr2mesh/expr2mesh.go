@@ -331,10 +331,11 @@ func (e *Expr) Eval(ctx context.Context, env map[string]any) (any, error) {
 		return nil, err
 	}
 
-	v, ok := e.result.State()[stateResultKey]
-	if !ok {
+	state := e.result.State()
+	if !state.Has(stateResultKey) {
 		return nil, fmt.Errorf("expression %q produced no result", e.source)
 	}
+	v := state.Get(stateResultKey)
 	if f, isFailure := v.(failure); isFailure {
 		return nil, f.err
 	}
