@@ -1,6 +1,6 @@
 # autowire: pipes by naming convention
 
-[![coverage](https://hovsep.github.io/fmesh-hub/plugins/autowire/coverage.svg)](https://hovsep.github.io/fmesh-hub/)
+[![coverage](https://raw.githubusercontent.com/hovsep/fmesh-hub/ci-coverage/plugins/autowire/coverage.svg)](https://github.com/hovsep/fmesh-hub/tree/ci-coverage)
 
 Big meshes have a lot of obvious wiring: everything that keeps time gets the clock, everything that
 reads a metric gets that metric. Written by hand, that is a list to maintain. Forget one entry

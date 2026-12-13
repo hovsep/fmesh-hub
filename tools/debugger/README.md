@@ -1,6 +1,6 @@
 # debugger: step through a mesh in the browser
 
-[![coverage](https://hovsep.github.io/fmesh-hub/tools/debugger/coverage.svg)](https://hovsep.github.io/fmesh-hub/)
+[![coverage](https://raw.githubusercontent.com/hovsep/fmesh-hub/ci-coverage/tools/debugger/coverage.svg)](https://github.com/hovsep/fmesh-hub/tree/ci-coverage)
 
 Run a mesh one cycle at a time, stop on breakpoints, and look at the graph, the signals on every
 port, component state and the last cycle's activation results in a web UI.

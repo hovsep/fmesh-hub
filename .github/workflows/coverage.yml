@@ -1,11 +1,14 @@
 name: Coverage
 
-# Publishes the coverage report of main to GitHub Pages, with no third-party
-# service: https://hovsep.github.io/fmesh-hub/ (report, every module) and
-# https://hovsep.github.io/fmesh-hub/coverage.svg plus <module>/coverage.svg (badges).
+# Publishes the coverage of main on the ci-coverage branch, with no third-party
+# service and no GitHub Pages: README.md (report, every module), coverage.svg
+# and <module>/coverage.svg (the badges the READMEs show).
 #
-# One-time repository setting: Settings > Pages > Build and deployment >
-# Source: GitHub Actions.
+# Two jobs, so the write token never meets repo code:
+# - build: read-only token, no persisted checkout credentials. Runs the tests
+#   and uploads the report as an artifact.
+# - publish: the only job with write access; it runs no repo code, just
+#   downloads the artifact and replaces the ci-coverage branch with it.
 on:
   push:
     branches: [main]
@@ -14,14 +17,17 @@ on:
 permissions:
   contents: read
 
-# One deployment at a time; a newer push replaces a queued one.
+# One publication at a time; a newer push replaces a queued one.
 concurrency:
-  group: pages
+  group: coverage
   cancel-in-progress: false
+
+env:
+  COVERAGE_BRANCH: ci-coverage
 
 jobs:
   build:
-    name: Build the coverage site
+    name: Build the coverage report
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -37,25 +43,43 @@ jobs:
 
       # Every module, each from its own go.mod (GOWORK=off), with
       # -coverpkg=./... No -race here; the CI workflow already runs it.
-      - name: Build the site
+      - name: Build the report
         run: make cover-site
 
-      - name: Upload the site
-        uses: actions/upload-pages-artifact@v5
+      - name: Upload the report
+        uses: actions/upload-artifact@v7
         with:
+          name: coverage
           path: _site
 
-  deploy:
-    name: Deploy to GitHub Pages
+  publish:
+    name: Publish to the ci-coverage branch
     needs: build
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      contents: write
     steps:
-      - name: Deploy
-        id: deployment
-        uses: actions/deploy-pages@v5
+      - name: Download the report
+        uses: actions/download-artifact@v7
+        with:
+          name: coverage
+          path: site
+
+      # One commit with no parent, force-pushed: old reports leave the history
+      # too, so the branch stays small.
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          cd site
+          git init -q -b "$COVERAGE_BRANCH"
+          git add -A
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "Coverage for ${SHA}"
+          git push -q --force \
+            "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
+            "$COVERAGE_BRANCH"

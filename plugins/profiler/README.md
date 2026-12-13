@@ -1,6 +1,6 @@
 # profiler: where the mesh spends its time
 
-[![coverage](https://hovsep.github.io/fmesh-hub/plugins/profiler/coverage.svg)](https://hovsep.github.io/fmesh-hub/)
+[![coverage](https://raw.githubusercontent.com/hovsep/fmesh-hub/ci-coverage/plugins/profiler/coverage.svg)](https://github.com/hovsep/fmesh-hub/tree/ci-coverage)
 
 A mesh plugin that measures the mesh and only the mesh: whole runs, single cycles, each
 component's activations and the traffic on each pipe. It does no process-wide sampling (CPU, heap,

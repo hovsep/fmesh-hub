@@ -1,6 +1,6 @@
 # export
 
-[![coverage](https://hovsep.github.io/fmesh-hub/export/coverage.svg)](https://hovsep.github.io/fmesh-hub/)
+[![coverage](https://raw.githubusercontent.com/hovsep/fmesh-hub/ci-coverage/export/coverage.svg)](https://github.com/hovsep/fmesh-hub/tree/ci-coverage)
 
 Export an [F-Mesh](https://github.com/hovsep/fmesh) mesh as data or as a diagram. One Go module,
 one package per format:
