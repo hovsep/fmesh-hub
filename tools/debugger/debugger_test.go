@@ -86,7 +86,10 @@ func TestStepThroughARun(t *testing.T) {
 
 	before := d.Snapshot()
 	assert.Equal(t, 0, before.Cycle)
-	assert.Equal(t, []Pipe{{From: "double.out", To: "sink.in"}, {From: "gen.out", To: "double.in"}}, before.Pipes)
+	assert.Equal(t, []Pipe{
+		{FromComponent: "double", FromPort: "out", ToComponent: "sink", ToPort: "in"},
+		{FromComponent: "gen", FromPort: "out", ToComponent: "double", ToPort: "in"},
+	}, before.Pipes)
 
 	done := start(context.Background(), fm)
 
@@ -204,6 +207,42 @@ func TestCancelWhilePaused(t *testing.T) {
 	r := <-done
 	require.ErrorIs(t, r.err, context.Canceled)
 	assert.Equal(t, Finished, d.Mode())
+}
+
+func TestNextRunAfterCancelAndContinueBetweenRuns(t *testing.T) {
+	fm := chain(t)
+	d, err := New(fm)
+	require.NoError(t, err)
+	ctx, cancel := context.WithCancel(context.Background())
+	done := start(ctx, fm)
+	waitPaused(t, d)
+	cancel()
+	require.Error(t, (<-done).err)
+
+	// Continue between runs: the next run starts running.
+	d.Continue()
+	gen := fm.ComponentByName("gen")
+	for c := range fm.Components().All() {
+		require.NoError(t, c.ClearInputs(context.Background()))
+	}
+	require.NoError(t, gen.InputByName("in").PutSignals(signal.New(1)))
+	r := <-start(context.Background(), fm)
+	require.NoError(t, r.err)
+	assert.Equal(t, Finished, d.Mode())
+}
+
+func TestCrossOriginControlIsRefused(t *testing.T) {
+	d, err := New(chain(t))
+	require.NoError(t, err)
+	srv := httptest.NewServer(d.Handler())
+	defer srv.Close()
+	req, err := http.NewRequest(http.MethodPost, srv.URL+"/api/continue", http.NoBody) //nolint:noctx // test server
+	require.NoError(t, err)
+	req.Header.Set("Sec-Fetch-Site", "cross-site")
+	resp, err := http.DefaultClient.Do(req)
+	require.NoError(t, err)
+	require.NoError(t, resp.Body.Close())
+	assert.Equal(t, http.StatusForbidden, resp.StatusCode)
 }
 
 func TestNewWhileRunningFails(t *testing.T) {

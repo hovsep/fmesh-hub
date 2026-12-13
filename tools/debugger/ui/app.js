@@ -3,6 +3,7 @@
 
 const W = 190, H_HEAD = 34, H_PORT = 16, GAP_X = 90, GAP_Y = 30;
 let snap = null;
+let hovered = null; // name of the component shown in the details panel
 
 const $ = (id) => document.getElementById(id);
 const svgEl = (tag, attrs = {}, text) => {
@@ -36,9 +37,8 @@ function toggleBreak(component, port) {
 // Layers: a component sits one column right of its rightmost upstream one.
 function layout(s) {
   const upstream = new Map(s.components.map((c) => [c.name, new Set()]));
-  for (const p of s.pipes) {
-    const from = p.from.split(".")[0], to = p.to.split(".")[0];
-    if (from !== to) upstream.get(to).add(from);
+  for (const p of s.pipes || []) {
+    if (p.fromComponent !== p.toComponent) upstream.get(p.toComponent)?.add(p.fromComponent);
   }
   const layer = new Map();
   const visiting = new Set();
@@ -87,6 +87,7 @@ function render(s) {
   svg.append(defs);
 
   const portY = new Map();
+  const key = (component, port) => JSON.stringify([component, port]);
   let maxX = 0, maxY = 0;
   for (const c of s.components) {
     const p = pos.get(c.name);
@@ -105,19 +106,20 @@ function render(s) {
         `▸ ${port.name}${port.signals ? ` (${port.signals.length})` : ""}`);
       t.onclick = () => toggleBreak(c.name, port.name);
       g.append(t);
-      portY.set(`${c.name}.${port.name}`, { x: p.x, y: p.y + y - 4 });
+      portY.set(key(c.name, port.name), { x: p.x, y: p.y + y - 4 });
     });
     c.outputs.forEach((port, i) => {
       const y = H_HEAD + 12 + i * H_PORT;
       g.append(svgEl("text", { x: W - 8, y, "text-anchor": "end", class: ["port", port.signals && "has-signals"].filter(Boolean).join(" ") },
         `${port.name}${port.signals ? ` (${port.signals.length})` : ""} ▸`));
-      portY.set(`${c.name}.${port.name}`, { x: p.x + W, y: p.y + y - 4 });
+      portY.set(key(c.name, port.name), { x: p.x + W, y: p.y + y - 4 });
     });
-    g.onmouseenter = () => details(c, a);
+    g.onmouseenter = () => { hovered = c.name; details(c, a); };
+    if (hovered === c.name) details(c, a);
     svg.append(g);
   }
-  for (const pipe of s.pipes) {
-    const a = portY.get(pipe.from), b = portY.get(pipe.to);
+  for (const pipe of s.pipes || []) {
+    const a = portY.get(key(pipe.fromComponent, pipe.fromPort)), b = portY.get(key(pipe.toComponent, pipe.toPort));
     if (!a || !b) continue;
     const mid = (a.x + b.x) / 2;
     svg.prepend(svgEl("path", { class: "pipe", d: `M${a.x},${a.y} C${mid},${a.y} ${mid},${b.y} ${b.x},${b.y}` }));

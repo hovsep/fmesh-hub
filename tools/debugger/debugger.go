@@ -70,6 +70,7 @@ type Debugger struct {
 
 	mu          sync.Mutex
 	mode        Mode
+	next        Mode // mode the next Run starts in, set by controls used between runs
 	breakpoints map[Breakpoint]bool
 	snapshot    *Snapshot
 	hit         []Breakpoint
@@ -83,20 +84,22 @@ func New(fm *fmesh.FMesh, opts ...Option) (*Debugger, error) {
 	d := &Debugger{
 		fm:          fm,
 		mode:        Paused,
+		next:        Paused,
 		breakpoints: map[Breakpoint]bool{},
 		changed:     make(chan struct{}),
 	}
 	for _, opt := range opts {
 		opt(d)
 	}
-	d.snapshot = takeSnapshot(fm, 0, nil, d.mode)
 	err := fm.SetupHooks(func(h *fmesh.Hooks) {
 		h.BeforeRun(func(context.Context, *fmesh.FMesh) error {
 			d.mu.Lock()
+			defer d.mu.Unlock()
 			if d.mode == Finished {
-				d.mode = Paused
+				d.mode = d.next
 			}
-			d.mu.Unlock()
+			d.next = Paused
+			d.notifyLocked()
 			return nil
 		})
 		h.BeforeCycle(d.beforeCycle)
@@ -104,6 +107,7 @@ func New(fm *fmesh.FMesh, opts ...Option) (*Debugger, error) {
 			d.mu.Lock()
 			defer d.mu.Unlock()
 			d.mode = Finished
+			d.resume = nil // a run canceled while paused leaves no waiter
 			d.snapshot = takeSnapshot(fm, d.snapshot.Cycle, d.snapshot.LastCycle, Finished)
 			d.notifyLocked()
 			return nil
@@ -118,6 +122,9 @@ func New(fm *fmesh.FMesh, opts ...Option) (*Debugger, error) {
 	if err != nil {
 		return nil, fmt.Errorf("debugger: %w", err)
 	}
+	// Only now: SetupHooks fails while fm runs, and reading ports then races
+	// with the drain.
+	d.snapshot = takeSnapshot(fm, 0, nil, d.mode)
 	return d, nil
 }
 
@@ -196,6 +203,11 @@ func compareBreakpoints(a, b Breakpoint) int {
 // releaseLocked lets a paused run go on in the given mode.
 func (d *Debugger) releaseLocked(mode Mode) {
 	if d.mode == Finished {
+		// Between runs: the next Run starts this way.
+		if mode == Stepping {
+			mode = Paused // it pauses before cycle 1 either way
+		}
+		d.next = mode
 		return
 	}
 	d.mode = mode
@@ -212,14 +224,16 @@ func (d *Debugger) notifyLocked() {
 	d.changed = make(chan struct{})
 }
 
-// Step runs one cycle and pauses again.
+// Step runs one cycle and pauses again. Between runs it does nothing: the next
+// Run pauses before cycle 1 anyway.
 func (d *Debugger) Step() {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	d.releaseLocked(Stepping)
 }
 
-// Continue runs until a breakpoint, Pause or the end of the run.
+// Continue runs until a breakpoint, Pause or the end of the run. Between runs
+// it makes the next Run start running.
 func (d *Debugger) Continue() {
 	d.mu.Lock()
 	defer d.mu.Unlock()

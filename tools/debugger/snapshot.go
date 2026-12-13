@@ -50,8 +50,10 @@ type Signal struct {
 
 // Pipe connects an output port to an input port.
 type Pipe struct {
-	From string `json:"from"` // component.port
-	To   string `json:"to"`
+	FromComponent string `json:"fromComponent"`
+	FromPort      string `json:"fromPort"`
+	ToComponent   string `json:"toComponent"`
+	ToPort        string `json:"toPort"`
 }
 
 // Activation is one activation result of the last cycle.
@@ -80,8 +82,8 @@ func takeSnapshot(fm *fmesh.FMesh, cycleNumber int, last []Activation, mode Mode
 		for out := range c.Outputs().All() {
 			for dest := range out.Pipes().All() {
 				s.Pipes = append(s.Pipes, Pipe{
-					From: c.Name() + "." + out.Name(),
-					To:   dest.ComponentName() + "." + dest.Name(),
+					FromComponent: c.Name(), FromPort: out.Name(),
+					ToComponent: dest.ComponentName(), ToPort: dest.Name(),
 				})
 			}
 		}
@@ -89,10 +91,15 @@ func takeSnapshot(fm *fmesh.FMesh, cycleNumber int, last []Activation, mode Mode
 	}
 	slices.SortFunc(s.Components, func(a, b Component) int { return compareText(a.Name, b.Name) })
 	slices.SortFunc(s.Pipes, func(a, b Pipe) int {
-		if a.From != b.From {
-			return compareText(a.From, b.From)
+		for _, pair := range [][2]string{
+			{a.FromComponent, b.FromComponent}, {a.FromPort, b.FromPort},
+			{a.ToComponent, b.ToComponent}, {a.ToPort, b.ToPort},
+		} {
+			if c := compareText(pair[0], pair[1]); c != 0 {
+				return c
+			}
 		}
-		return compareText(a.To, b.To)
+		return 0
 	})
 	return s
 }

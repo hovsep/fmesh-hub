@@ -21,7 +21,9 @@ var uiFiles embed.FS
 //	POST   /api/breakpoints  add a Breakpoint (JSON body)
 //	DELETE /api/breakpoints  remove a Breakpoint (JSON body)
 //
-// It has no authentication: serve it on localhost.
+// It has no authentication: serve it on localhost. Cross-origin requests that
+// change state are refused (http.CrossOriginProtection), so another web page
+// open in the same browser cannot drive the run.
 func (d *Debugger) Handler() http.Handler {
 	mux := http.NewServeMux()
 	ui, err := fs.Sub(uiFiles, "ui")
@@ -38,7 +40,7 @@ func (d *Debugger) Handler() http.Handler {
 	mux.HandleFunc("POST /api/pause", d.control(d.Pause))
 	mux.HandleFunc("POST /api/breakpoints", d.breakpoint(d.Break))
 	mux.HandleFunc("DELETE /api/breakpoints", d.breakpoint(d.Clear))
-	return mux
+	return http.NewCrossOriginProtection().Handler(mux)
 }
 
 func (d *Debugger) control(action func()) http.HandlerFunc {
@@ -88,7 +90,6 @@ func (d *Debugger) events(w http.ResponseWriter, r *http.Request) {
 
 func writeJSON(w http.ResponseWriter, v any) {
 	w.Header().Set("Content-Type", "application/json")
-	if err := json.NewEncoder(w).Encode(v); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-	}
+	// Headers are sent once encoding starts; a failure here is a gone client.
+	_ = json.NewEncoder(w).Encode(v)
 }
