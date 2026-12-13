@@ -3,7 +3,7 @@ module github.com/hovsep/fmesh-hub/stores/files
 go 1.27
 
 require (
-	github.com/hovsep/fmesh v1.18.1-0.20261213100633-7e7bb6976dc5
+	github.com/hovsep/fmesh v1.18.1-0.20261213104257-d61f33564026
 	github.com/stretchr/testify v1.12.1
 )
 
