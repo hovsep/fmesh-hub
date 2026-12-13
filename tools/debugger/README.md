@@ -72,8 +72,9 @@ with a deadline error while you look at it.
 - Read-only: signals and state cannot be edited while paused.
 - No stepping backwards; there is no run recorder.
 - Payloads and state values are shown with `fmt` (`%v` and `%T`).
-- No authentication: serve the handler on localhost. Cross-origin requests that change state
-  are refused.
+- No authentication: serve the handler on localhost. Requests for any host name other than
+  `localhost`, `127.0.0.1` or `[::1]` get 403 (DNS rebinding); `WithAllowedHosts` adds names.
+  Cross-origin requests that change state are refused.
 - `New` must be called before `Run`, and attaches to one mesh.
 
 ## Install
