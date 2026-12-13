@@ -1,0 +1,210 @@
+name: Export Render
+
+# Reusable: renders the showcase mesh (export/internal/cmd/showcase) in one export
+# format. Called by one workflow per format (export-dot.yml, export-mermaid.yml,
+# export-d2.yml, export-plantuml.yml), so each format runs, passes and fails on its own.
+#
+# Two jobs, so the write token never meets PR code or third-party tools:
+# - render: read-only token, no persisted checkout credentials. Builds the
+#   showcase, runs the (pinned, checksum-verified) renderer and uploads the
+#   images as an artifact.
+# - publish: push to main only. The only job with write access; it runs no
+#   repo code, just downloads the artifact and updates the ci-graphs-export branch.
+on:
+  workflow_call:
+    inputs:
+      format:
+        description: "dot, mermaid, d2 or plantuml"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  FORMAT: ${{ inputs.format }}
+  # Images are published here: <commit>/<format>/ and latest/<format>/.
+  GRAPHS_BRANCH: ci-graphs-export
+  # How many commits keep their images on the branch.
+  KEEP: 30
+  # Renderer versions. Bump together with the checksums.
+  D2_VERSION: v0.9.0
+  D2_SHA256: 5669ddc46b99e942cc96078f4a4e36d5e62103348f4c05179ede27802fdd87a9
+  PLANTUML_VERSION: "1.2026.8"
+  PLANTUML_SHA256: 5e1ecfa8ecd32c90b03bbf3b1eb6f020943f98ab0fcf4032be31a0002ee2c462
+  MERMAID_CLI_VERSION: "12.0.0"
+
+jobs:
+  render:
+    name: Render the showcase mesh
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    # The module builds from its own go.mod, as its users build it.
+    env:
+      GOWORK: "off"
+    concurrency:
+      group: export-render-${{ inputs.format }}-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: export/go.mod
+          cache-dependency-path: export/go.sum
+
+      - name: Install renderer
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq imagemagick
+          case "$FORMAT" in
+            dot)
+              sudo apt-get install -y -qq graphviz ;;
+            plantuml)
+              # The distro package is too old for component ports; PlantUML
+              # also needs Graphviz to lay component diagrams out.
+              sudo apt-get install -y -qq graphviz
+              curl -fsSL -o "$RUNNER_TEMP/plantuml.jar" \
+                "https://github.com/plantuml/plantuml/releases/download/v${PLANTUML_VERSION}/plantuml-${PLANTUML_VERSION}.jar"
+              echo "${PLANTUML_SHA256}  $RUNNER_TEMP/plantuml.jar" | sha256sum -c - ;;
+            d2)
+              curl -fsSL -o "$RUNNER_TEMP/d2.tar.gz" \
+                "https://github.com/terrastruct/d2/releases/download/${D2_VERSION}/d2-${D2_VERSION}-linux-amd64.tar.gz"
+              echo "${D2_SHA256}  $RUNNER_TEMP/d2.tar.gz" | sha256sum -c -
+              tar -xzf "$RUNNER_TEMP/d2.tar.gz" -C "$RUNNER_TEMP"
+              sudo install "$RUNNER_TEMP/d2-${D2_VERSION}/bin/d2" /usr/local/bin/d2 ;;
+            mermaid)
+              npm install -g --silent "@mermaid-js/mermaid-cli@${MERMAID_CLI_VERSION}"
+              # Ubuntu's AppArmor blocks Chromium's sandbox on the runner.
+              echo '{"args":["--no-sandbox"]}' > "$RUNNER_TEMP/puppeteer.json" ;;
+            *)
+              echo "unknown format $FORMAT" >&2; exit 1 ;;
+          esac
+
+      - name: Export the showcase mesh
+        working-directory: export
+        run: go run ./internal/cmd/showcase -format "$FORMAT" out
+
+      - name: Render images
+        working-directory: export/out
+        run: |
+          set -euo pipefail
+          for src in static.* cycle-*; do
+            png="${src%.*}.png"
+            case "$FORMAT" in
+              dot)      dot -Tpng -Gdpi=96 "$src" -o "$png" ;;
+              plantuml) java -jar "$RUNNER_TEMP/plantuml.jar" -tpng "$src" ;;
+              d2)       d2 --layout elk --scale 0.6 --pad 20 "$src" "$png" ;;
+              mermaid)  mmdc -q -s 4 -p "$RUNNER_TEMP/puppeteer.json" -b white -i "$src" -o "$png" ;;
+            esac
+          done
+          convert -delay 120 -loop 0 cycle-*.png cycles.gif
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: graph-${{ inputs.format }}
+          path: export/out
+
+      - name: Summary
+        if: github.event_name != 'push'
+        run: |
+          {
+            echo "## Showcase mesh — ${FORMAT}"
+            echo
+            echo "Pull requests do not publish images. Download the **graph-${FORMAT}** artifact of this run to see them."
+            echo
+            echo "Cycles rendered: $(ls export/out/cycle-*.png | wc -l)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  publish:
+    name: Publish the images
+    needs: render
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download artifact
+        uses: actions/download-artifact@v7
+        with:
+          name: graph-${{ inputs.format }}
+          path: out
+
+      - name: Publish images
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+
+          # Each format publishes from its own workflow, possibly at the same
+          # moment. The push only lands if the branch is still where this
+          # attempt read it; otherwise start over from the new state.
+          for attempt in 1 2 3 4 5; do
+            site=$(mktemp -d)
+            if git ls-remote --exit-code --heads "$remote" "$GRAPHS_BRANCH" >/dev/null; then
+              git clone -q --depth 1 --branch "$GRAPHS_BRANCH" "$remote" "$site"
+              base=$(git -C "$site" rev-parse HEAD)
+            else
+              git init -q "$site"
+              base=""
+            fi
+
+            (
+              cd "$site"
+              # latest/ holds only one folder per format.
+              find latest -maxdepth 1 -type f -delete 2>/dev/null || true
+              for dir in "$SHA/$FORMAT" "latest/$FORMAT"; do
+                rm -rf "$dir" && mkdir -p "$dir"
+                cp "$GITHUB_WORKSPACE"/out/static.png "$GITHUB_WORKSPACE"/out/cycles.gif "$dir"/
+              done
+
+              # index.txt lists published commits, newest first; drop the oldest.
+              { echo "$SHA"; grep -vx "$SHA" index.txt 2>/dev/null || true; } > index.new
+              head -n "$KEEP" index.new > index.txt
+              tail -n +"$((KEEP + 1))" index.new | xargs -r rm -rf
+              rm index.new
+
+              # One squashed commit, force-pushed: old images leave the history
+              # too, so the branch stays small.
+              git checkout -q --orphan publish
+              git add -A
+              git -c user.name="github-actions[bot]" \
+                  -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+                  commit -q -m "Mesh graphs for ${SHA}"
+            )
+
+            if git -C "$site" push -q --force-with-lease="refs/heads/${GRAPHS_BRANCH}:${base}" \
+                "$remote" "publish:refs/heads/${GRAPHS_BRANCH}"; then
+              exit 0
+            fi
+            echo "$GRAPHS_BRANCH moved under us (attempt $attempt), retrying"
+            sleep $((attempt * 3))
+          done
+          echo "could not publish after 5 attempts" >&2
+          exit 1
+
+      - name: Summary
+        env:
+          SHA: ${{ github.sha }}
+        run: |
+          base="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${GRAPHS_BRANCH}/${SHA}/${FORMAT}"
+          {
+            echo "## Showcase mesh — ${FORMAT}"
+            echo
+            echo "### Structure"
+            echo "![Showcase mesh](${base}/static.png)"
+            echo
+            echo "### Run replay, one frame per cycle"
+            echo "![Cycles](${base}/cycles.gif)"
+            echo
+            echo "Cycles rendered: $(ls out/cycle-*.png | wc -l)"
+          } >> "$GITHUB_STEP_SUMMARY"
