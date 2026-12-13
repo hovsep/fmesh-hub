@@ -1,5 +1,7 @@
 # autowire: pipes by naming convention
 
+[![coverage](https://hovsep.github.io/fmesh-hub/plugins/autowire/coverage.svg)](https://hovsep.github.io/fmesh-hub/)
+
 Big meshes have a lot of obvious wiring: everything that keeps time gets the clock, everything that
 reads a metric gets that metric. Written by hand, that is a list to maintain. Forget one entry
 and nothing fails: the component just waits for inputs that never come.
