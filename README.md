@@ -25,7 +25,7 @@ Every extension in the hub:
 | `plugins/<name>/` | Hook plugins | `plugins/profiler`, `plugins/autowire` |
 | `components/<name>/` | Reusable components | `components/retry` |
 | `meshes/<name>/` | Ready-to-use meshes | `meshes/fsm`, `meshes/nn-xor` |
-| `tools/<name>/` | Programs and wrappers around a mesh | `tools/debugger`, `tools/mesh2web`, `tools/mesh2cli` |
+| `tools/<name>/` | Programs and wrappers around a mesh | `tools/debugger`, `tools/expr2mesh`, `tools/mesh2web` |
 
 A directory appears with its first extension.
 

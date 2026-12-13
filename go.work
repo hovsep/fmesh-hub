@@ -10,4 +10,5 @@ use (
 	./plugins/autowire
 	./plugins/profiler
 	./tools/debugger
+	./tools/expr2mesh
 )

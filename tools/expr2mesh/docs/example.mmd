@@ -1,0 +1,111 @@
+---
+title: "expr"
+---
+flowchart LR
+  %% (a + b) * max(a, c) > 10 ? "high" : "low"
+  subgraph s1["cond_10"]
+    c2["(a + b) * max(a, c) #gt; 10 ? #quot;high#quot; : #quot;low#quot;"]
+    p3(("arg0"))
+    p3 --> c2
+    p4(("arg1"))
+    p4 --> c2
+    p5(("arg2"))
+    p5 --> c2
+    p6(("out"))
+    c2 --> p6
+  end
+  subgraph s7["const_6"]
+    c8["10"]
+    p9(("go"))
+    p9 --> c8
+    p10(("out"))
+    c8 --> p10
+  end
+  subgraph s11["const_8"]
+    c12["#quot;high#quot;"]
+    p13(("go"))
+    p13 --> c12
+    p14(("out"))
+    c12 --> p14
+  end
+  subgraph s15["const_9"]
+    c16["#quot;low#quot;"]
+    p17(("go"))
+    p17 --> c16
+    p18(("out"))
+    c16 --> p18
+  end
+  subgraph s19["op_2"]
+    c20["a + b"]
+    p21(("arg0"))
+    p21 --> c20
+    p22(("arg1"))
+    p22 --> c20
+    p23(("out"))
+    c20 --> p23
+  end
+  subgraph s24["op_4"]
+    c25["max(a, c)"]
+    p26(("arg0"))
+    p26 --> c25
+    p27(("arg1"))
+    p27 --> c25
+    p28(("out"))
+    c25 --> p28
+  end
+  subgraph s29["op_5"]
+    c30["(a + b) * max(a, c)"]
+    p31(("arg0"))
+    p31 --> c30
+    p32(("arg1"))
+    p32 --> c30
+    p33(("out"))
+    c30 --> p33
+  end
+  subgraph s34["op_7"]
+    c35["(a + b) * max(a, c) #gt; 10"]
+    p36(("arg0"))
+    p36 --> c35
+    p37(("arg1"))
+    p37 --> c35
+    p38(("out"))
+    c35 --> p38
+  end
+  subgraph s39["result"]
+    c40["value of (a + b) * max(a, c) #gt; 10 ? #quot;high#quot; : #quot;low#quot;"]
+    p41(("in"))
+    p41 --> c40
+  end
+  subgraph s42["var_a"]
+    c43["a"]
+    p44(("in"))
+    p44 --> c43
+    p45(("out"))
+    c43 --> p45
+  end
+  subgraph s46["var_b"]
+    c47["b"]
+    p48(("in"))
+    p48 --> c47
+    p49(("out"))
+    c47 --> p49
+  end
+  subgraph s50["var_c"]
+    c51["c"]
+    p52(("in"))
+    p52 --> c51
+    p53(("out"))
+    c51 --> p53
+  end
+  p6 ==> p41
+  p10 ==> p37
+  p14 ==> p4
+  p18 ==> p5
+  p23 ==> p31
+  p28 ==> p32
+  p33 ==> p36
+  p38 ==> p3
+  p45 ==> p21
+  p45 ==> p26
+  p49 ==> p22
+  p53 ==> p27
