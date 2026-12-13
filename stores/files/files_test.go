@@ -39,10 +39,11 @@ func increment(_ context.Context, this *component.Component) error {
 // runs one activation of its counter.
 func runCounter(t *testing.T, store statestore.Store, opts ...component.StateOption) *component.Component {
 	t.Helper()
-	fm, err := fmesh.New("mesh", fmesh.WithStateStore(store, opts...))
+	fm, err := fmesh.New("mesh")
 	require.NoError(t, err)
 	c, err := component.New("counter",
 		component.WithInputs("in"),
+		component.WithStateStore(store, opts...),
 		component.WithInitialState(func(s component.State) { s.Set("count", 0) }),
 		component.WithActivationFunc(increment),
 	)
@@ -151,13 +152,14 @@ func Example() {
 			fmt.Println(err)
 			return
 		}
-		fm, err := fmesh.New("app", fmesh.WithStateStore(store))
+		fm, err := fmesh.New("app")
 		if err != nil {
 			fmt.Println(err)
 			return
 		}
 		c, err := component.New("counter",
 			component.WithInputs("in"),
+			component.WithStateStore(store),
 			component.WithInitialState(func(s component.State) { s.Set("count", 0) }),
 			component.WithActivationFunc(increment),
 		)

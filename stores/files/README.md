@@ -2,8 +2,8 @@
 
 [![coverage](https://hovsep.github.io/fmesh-hub/stores/files/coverage.svg)](https://hovsep.github.io/fmesh-hub/)
 
-fmesh keeps a component's `State()` in a state store when one is set (`fmesh.WithStateStore`,
-`component.WithStateStore`). fmesh itself ships the contract (`statestore.Store`), the Gob and
+fmesh keeps a component's `State()` in a state store when the component has one
+(`component.WithStateStore`). fmesh itself ships the contract (`statestore.Store`), the Gob and
 JSON codecs and an in-memory store. This module is a store that outlives the process: one JSON
 file per scope in a directory.
 
@@ -22,10 +22,13 @@ store, err := files.New("/var/lib/myapp/state")
 if err != nil {
     return err
 }
-fm, err := fmesh.New("app", fmesh.WithStateStore(store))
+c, err := component.New("counter",
+    component.WithStateStore(store),
+    component.WithActivationFunc(count),
+)
 ```
 
-Every component of the mesh now loads its State from `dir` before its first activation and writes
+The component now loads its State from `dir` before its first activation and writes
 changes back after every activation that succeeds or waits. A failed activation rolls State back.
 How loading, committing and rollback work is described in the fmesh wiki (Component, "Keeping
 state in a store").
