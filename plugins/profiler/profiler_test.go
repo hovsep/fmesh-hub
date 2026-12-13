@@ -57,12 +57,6 @@ func TestProfiler(t *testing.T) {
 
 	assert.Contains(t, p.Report(), "producer")
 
-	t.Run("TopN ranks by how often, not how slow", func(t *testing.T) {
-		top := p.TopN(1)
-		require.Len(t, top, 1)
-		assert.Equal(t, 1, top[0].Count)
-	})
-
 	t.Run("TopN clamps to what was measured", func(t *testing.T) {
 		assert.Len(t, p.TopN(100), 2, "asking for more than exists returns everything")
 		assert.Empty(t, p.TopN(0))
@@ -93,8 +87,6 @@ func TestProfiler_NothingMeasured(t *testing.T) {
 }
 
 func TestProfiler_RanksByActivationCount(t *testing.T) {
-	// TestProfiler times two components that each activate exactly once, so it
-	// never sees TopN actually rank anything.
 	p := New()
 	fm, err := fmesh.New("m", fmesh.WithPlugins(p))
 	require.NoError(t, err)

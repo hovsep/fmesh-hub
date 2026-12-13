@@ -13,14 +13,7 @@ import (
 	"github.com/hovsep/fmesh/signal"
 )
 
-// Two conventions on one mesh: a clock drives everything that keeps time, two
-// probes publish readings, and a dashboard consumes all three.
-//
-// The point of the test is what is absent. Four components, five connections,
-// and not one PipeTo between components -- two naming conventions derive the
-// whole graph as the components arrive.
-// Adding a fifth component that declares an input named "time" would wire it to
-// the clock with no edit anywhere.
+// Two conventions wire a whole mesh of four components with no PipeTo.
 func TestAutowire_ConventionsWireWholeMesh(t *testing.T) {
 	fm, err := fmesh.New("conventions",
 		// Everything that declared an input called "time" hears the clock.
