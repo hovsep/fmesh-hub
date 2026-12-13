@@ -129,8 +129,12 @@ func newSchedule(name string, job Job, opts []Option) *Schedule {
 	return s
 }
 
+// fail records the first problem only: like fmesh.New and component.New,
+// building fails fast on the first bad option.
 func (s *Schedule) fail(reason string) {
-	s.err = errors.Join(s.err, fmt.Errorf("%w: %s: %s", ErrInvalidSchedule, s.name, reason))
+	if s.err == nil {
+		s.err = fmt.Errorf("%w: %s: %s", ErrInvalidSchedule, s.name, reason)
+	}
 }
 
 func (s *Schedule) rejectOffset() {
@@ -186,19 +190,15 @@ func (cr *Cron) Init(fm *fmesh.FMesh) error {
 	if cr.initialized {
 		return fmt.Errorf("%w: this cron plugin already belongs to another mesh", ErrInvalidSchedule)
 	}
-	var errs error
 	for _, s := range cr.schedules {
 		switch {
 		case s == nil:
-			errs = errors.Join(errs, fmt.Errorf("%w: nil schedule", ErrInvalidSchedule))
+			return fmt.Errorf("%w: nil schedule", ErrInvalidSchedule)
 		case s.owner != nil:
-			errs = errors.Join(errs, fmt.Errorf("%w: %s: schedule already belongs to another cron plugin", ErrInvalidSchedule, s.name))
-		default:
-			errs = errors.Join(errs, s.err)
+			return fmt.Errorf("%w: %s: schedule already belongs to another cron plugin", ErrInvalidSchedule, s.name)
+		case s.err != nil:
+			return s.err
 		}
-	}
-	if errs != nil {
-		return errs
 	}
 	for _, s := range cr.schedules {
 		s.owner = cr
