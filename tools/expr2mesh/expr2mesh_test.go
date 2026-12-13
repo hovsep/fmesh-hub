@@ -28,6 +28,7 @@ func TestEvalMatchesExpr(t *testing.T) {
 		"nilv":  nil,
 		"flag":  true,
 		"items": []user{{Name: "a", Age: 10}, {Name: "b", Age: 40}},
+		"env_":  100, // the name $env is renamed to inside opaque nodes
 	}
 	tests := []string{
 		`a + b * c`,
@@ -60,6 +61,13 @@ func TestEvalMatchesExpr(t *testing.T) {
 		`u?.Name`,
 		`a > 0 ? (b > 5 ? "big" : "small") : "neg"`,
 		`$env.a + $env["b"]`,
+		`$env["a"] * 2`,
+		`$env?.a ?? 0`,
+		`$env?.missing ?? "none"`,
+		`filter(xs, # > $env.b)`,
+		`map(xs, # + $env["a"])`,
+		`$env.u.Name`,
+		`map(xs, # + $env["a"] + env_)`,
 		`[a, let a = 1; a]`,
 		`let x = a; 1`,
 		`let p0 = b; p0 * a`,

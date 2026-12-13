@@ -183,7 +183,8 @@ its `ctx` says; `WithMeshOptions` overrides both. The value of an unused `let` i
   `false` instead of an error, as in expr.
 - `??` takes the right side when the left is `nil`. A failure on the left stays a failure, as in
   expr.
-- `$env` is the whole environment passed to `Eval`, as in expr.
+- `$env` is the whole environment passed to `Eval`, as in expr, also inside predicates and
+  other subtrees that run as one component.
 - A function with side effects runs even on a branch that is not taken, and functions called in
   the same cycle run concurrently: a function from `WithFuncs` must be safe for concurrent use.
 - `Eval` clears every port first, so a failed run does not leak into the next one. It needs every
