@@ -13,15 +13,15 @@ import (
 // Snapshot is the mesh as the UI shows it. Payloads, state values and errors
 // are rendered as text with fmt.
 type Snapshot struct {
-	Mesh        string        `json:"mesh"`
-	Description string        `json:"description,omitempty"`
-	Cycle       int           `json:"cycle"` // the cycle about to run; 0 before the run
-	Mode        Mode          `json:"mode"`
-	Hit         []Breakpoint  `json:"hit,omitempty"`
-	Breakpoints []Breakpoint  `json:"breakpoints"`
-	Components  []Component   `json:"components"`
-	Pipes       []Pipe        `json:"pipes"`
-	LastCycle   []Activation  `json:"lastCycle,omitempty"`
+	Mesh        string       `json:"mesh"`
+	Description string       `json:"description,omitempty"`
+	Cycle       int          `json:"cycle"` // the cycle about to run; 0 before the run
+	Mode        Mode         `json:"mode"`
+	Hit         []Breakpoint `json:"hit,omitempty"`
+	Breakpoints []Breakpoint `json:"breakpoints"`
+	Components  []Component  `json:"components"`
+	Pipes       []Pipe       `json:"pipes"`
+	LastCycle   []Activation `json:"lastCycle,omitempty"`
 }
 
 // Component is one component in a snapshot.
