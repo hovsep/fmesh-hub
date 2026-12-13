@@ -2,7 +2,7 @@
 // one JSON file per scope in a directory, written atomically.
 //
 //	store, err := files.New("/var/lib/myapp/state")
-//	fm, err := fmesh.New("app", fmesh.WithStateStore(store))
+//	c, err := component.New("counter", component.WithStateStore(store), ...)
 package files
 
 import (

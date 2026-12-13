@@ -23,7 +23,7 @@ Every extension in the hub:
 |---|---|---|
 | `export/` | Mesh exporters: DOT, Mermaid, D2, PlantUML, JSON, YAML | [`export`](export) |
 | `plugins/<name>/` | Hook plugins | `plugins/profiler`, `plugins/autowire`, `plugins/cron`, `plugins/typecheck` |
-| `stores/<name>/` | State stores for `fmesh.WithStateStore` | [`stores/files`](stores/files) |
+| `stores/<name>/` | State stores for `component.WithStateStore` | [`stores/files`](stores/files) |
 | `components/<name>/` | Reusable components | `components/retry` |
 | `meshes/<name>/` | Ready-to-use meshes | `meshes/fsm`, `meshes/nn-xor` |
 | `tools/<name>/` | Programs and wrappers around a mesh | `tools/debugger`, `tools/expr2mesh`, `tools/mesh2web` |
