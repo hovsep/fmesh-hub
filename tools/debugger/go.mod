@@ -3,7 +3,7 @@ module github.com/hovsep/fmesh-hub/tools/debugger
 go 1.27
 
 require (
-	github.com/hovsep/fmesh v1.18.1-0.20261213121730-b04e05e381c3
+	github.com/hovsep/fmesh v1.18.1-0.20261213131430-c60fdeea207f
 	github.com/stretchr/testify v1.12.1
 )
 
