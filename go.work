@@ -8,6 +8,7 @@ go 1.27
 use (
 	./export
 	./plugins/autowire
+	./plugins/cron
 	./plugins/profiler
 	./stores/files
 	./tools/debugger
