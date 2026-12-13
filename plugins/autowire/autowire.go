@@ -31,6 +31,9 @@ type Autowire struct {
 	PluginName string
 }
 
+// Autowire is a mesh plugin: the compiler rejects it anywhere else.
+var _ fmesh.Plugin = (*Autowire)(nil)
+
 // Prefixed wires an output to any input named "<prefix><component>_<port>".
 //
 // For example, Prefixed("metric_") wires component cpu's load output to an
