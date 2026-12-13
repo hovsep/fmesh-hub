@@ -25,6 +25,9 @@ make work             # re-sync go.work after adding or removing a module
 that spans two modules lands in two steps: release the dependency, then bump its version in the
 module that uses it.
 
+To build against an unreleased fmesh, use a workspace above the checkouts, as fmesh's
+[downstream.md](https://github.com/hovsep/fmesh/blob/main/.agent/docs/downstream.md) describes.
+
 ## Adding an extension
 
 1. Create `<category>/<name>/` and run

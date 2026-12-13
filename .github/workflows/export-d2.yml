@@ -1,0 +1,35 @@
+name: Export D2
+
+# Renders the showcase mesh as D2; see export-render.yml. Runs only when something
+# the D2 output depends on changes.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "export/d2/**"
+      - "export/internal/**"
+      - "export/*.go"
+      - "export/go.mod"
+      - "export/go.sum"
+      - ".github/workflows/export-d2.yml"
+      - ".github/workflows/export-render.yml"
+  pull_request:
+    paths:
+      - "export/d2/**"
+      - "export/internal/**"
+      - "export/*.go"
+      - "export/go.mod"
+      - "export/go.sum"
+      - ".github/workflows/export-d2.yml"
+      - ".github/workflows/export-render.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    permissions:
+      contents: write
+    uses: ./.github/workflows/export-render.yml
+    with:
+      format: d2
