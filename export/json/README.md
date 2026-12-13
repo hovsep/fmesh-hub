@@ -5,19 +5,19 @@ state in one cycle of a run. Use it to feed other tools, diff two versions of a 
 mesh in a test.
 
 `New()` returns an `Exporter`. It implements this module's
-[`export.Exporter`](https://pkg.go.dev/github.com/hovsep/fmesh-export), like every format in this
+[`export.Exporter`](https://pkg.go.dev/github.com/hovsep/fmesh-hub/export), like every format in this
 module. It has no options and no state: reuse one value for many meshes.
 
 ## Install
 
 ```bash
-go get github.com/hovsep/fmesh-export/json
+go get github.com/hovsep/fmesh-hub/export/json
 ```
 
 ## Structure
 
 ```go
-import "github.com/hovsep/fmesh-export/json"
+import "github.com/hovsep/fmesh-hub/export/json"
 
 data, err := json.New().Export(fm)
 ```

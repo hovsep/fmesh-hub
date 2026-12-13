@@ -9,7 +9,7 @@ import (
 
 	"github.com/emicklei/dot"
 	"github.com/hovsep/fmesh"
-	"github.com/hovsep/fmesh-export"
+	"github.com/hovsep/fmesh-hub/export"
 	fmeshcomponent "github.com/hovsep/fmesh/component"
 	"github.com/hovsep/fmesh/cycle"
 	"github.com/hovsep/fmesh/port"

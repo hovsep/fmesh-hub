@@ -50,5 +50,6 @@ dot -Tpng out/static.dot -o out/static.png
 
 ## Releases
 
-Maintainers tag releases as plain semver (`v1.7.0`). A suffix like `v1.7.0-rc1` makes Go treat
-the release as a pre-release.
+Maintainers tag releases as `export/vMAJOR.MINOR.PATCH` (`export/v1.10.0`), plain semver. A suffix
+like `export/v1.10.0-rc1` makes Go treat the release as a pre-release. See the hub's
+[CONTRIBUTING.md](../CONTRIBUTING.md#releases).

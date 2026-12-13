@@ -8,20 +8,20 @@ Export an [F-Mesh](https://github.com/hovsep/fmesh) mesh as a [Graphviz DOT](htt
 - **Configurable:** colors, shapes and layout.
 
 `New(opts...)` returns an `Exporter`. It implements this module's
-[`export.Exporter`](https://pkg.go.dev/github.com/hovsep/fmesh-export), like every format in this
+[`export.Exporter`](https://pkg.go.dev/github.com/hovsep/fmesh-hub/export), like every format in this
 module. It holds only its options: reuse one value for many meshes.
-See the [dot package docs](https://pkg.go.dev/github.com/hovsep/fmesh-export/dot) for the API.
+See the [dot package docs](https://pkg.go.dev/github.com/hovsep/fmesh-hub/export/dot) for the API.
 
 ## Install
 
 ```sh
-go get github.com/hovsep/fmesh-export/dot
+go get github.com/hovsep/fmesh-hub/export/dot
 ```
 
 ## Static graph
 
 ```go
-import "github.com/hovsep/fmesh-export/dot"
+import "github.com/hovsep/fmesh-hub/export/dot"
 
 e := dot.New()
 // ... build fm: add components and pipes ...

@@ -12,8 +12,8 @@ import (
 	goyaml "go.yaml.in/yaml/v3"
 
 	"github.com/hovsep/fmesh"
-	"github.com/hovsep/fmesh-export"
-	"github.com/hovsep/fmesh-export/json"
+	"github.com/hovsep/fmesh-hub/export"
+	"github.com/hovsep/fmesh-hub/export/json"
 	"github.com/hovsep/fmesh/component"
 	"github.com/hovsep/fmesh/port"
 	"github.com/hovsep/fmesh/signal"

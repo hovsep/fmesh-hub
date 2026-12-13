@@ -9,19 +9,19 @@ README with no extra tools.
   errors shown next to the component.
 
 `New(opts...)` returns an `Exporter`. It implements this module's
-[`export.Exporter`](https://pkg.go.dev/github.com/hovsep/fmesh-export), like every format in this
+[`export.Exporter`](https://pkg.go.dev/github.com/hovsep/fmesh-hub/export), like every format in this
 module. It holds only its options: reuse one value for many meshes.
 
 ## Install
 
 ```sh
-go get github.com/hovsep/fmesh-export/mermaid
+go get github.com/hovsep/fmesh-hub/export/mermaid
 ```
 
 ## Static chart
 
 ```go
-import "github.com/hovsep/fmesh-export/mermaid"
+import "github.com/hovsep/fmesh-hub/export/mermaid"
 
 e := mermaid.New()
 // ... build fm: add components and pipes ...

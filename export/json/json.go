@@ -6,8 +6,8 @@ import (
 	stdjson "encoding/json"
 
 	"github.com/hovsep/fmesh"
-	"github.com/hovsep/fmesh-export"
-	"github.com/hovsep/fmesh-export/internal/doc"
+	"github.com/hovsep/fmesh-hub/export"
+	"github.com/hovsep/fmesh-hub/export/internal/doc"
 	"github.com/hovsep/fmesh/cycle"
 )
 

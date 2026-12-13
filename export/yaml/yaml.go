@@ -9,8 +9,8 @@ import (
 	goyaml "go.yaml.in/yaml/v3"
 
 	"github.com/hovsep/fmesh"
-	"github.com/hovsep/fmesh-export"
-	"github.com/hovsep/fmesh-export/internal/doc"
+	"github.com/hovsep/fmesh-hub/export"
+	"github.com/hovsep/fmesh-hub/export/internal/doc"
 	"github.com/hovsep/fmesh/cycle"
 )
 

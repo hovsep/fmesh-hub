@@ -1,4 +1,4 @@
-# fmesh-export
+# export
 
 Export an [F-Mesh](https://github.com/hovsep/fmesh) mesh as data or as a diagram. One Go module,
 one package per format:
@@ -12,13 +12,13 @@ one package per format:
 | [D2](https://d2lang.com) | [`d2`](d2) | `d2`, [play.d2lang.com](https://play.d2lang.com) |
 | [PlantUML](https://plantuml.com) | [`plantuml`](plantuml) | `plantuml -tpng`, plantuml.com server |
 
-Every exporter implements [`export.Exporter`](https://pkg.go.dev/github.com/hovsep/fmesh-export),
+Every exporter implements [`export.Exporter`](https://pkg.go.dev/github.com/hovsep/fmesh-hub/export),
 the interface in this module's root package, so one format can replace another.
 
 ## Install
 
 ```bash
-go get github.com/hovsep/fmesh-export/<format>  # e.g. /mermaid
+go get github.com/hovsep/fmesh-hub/export/<format>  # e.g. /mermaid
 ```
 
 ## Usage
@@ -26,7 +26,7 @@ go get github.com/hovsep/fmesh-export/<format>  # e.g. /mermaid
 Every format has the same shape:
 
 ```go
-import "github.com/hovsep/fmesh-export/mermaid"
+import "github.com/hovsep/fmesh-hub/export/mermaid"
 
 e := mermaid.New() // options go here, e.g. mermaid.WithDirection("TB")
 
@@ -85,7 +85,7 @@ fm.SetupHooks(func(h *fmesh.Hooks) {
 Code that does not care about the format can take an `export.Exporter`:
 
 ```go
-import "github.com/hovsep/fmesh-export" // package export
+import "github.com/hovsep/fmesh-hub/export" // package export
 
 func save(e export.Exporter, fm *fmesh.FMesh) ([]byte, error) {
     return e.Export(fm)
@@ -99,15 +99,15 @@ save(json.New(), fm)
 
 After a merge, CI renders the showcase mesh in [`internal/cmd/showcase`](internal/cmd/showcase/main.go)
 (fan-out, fan-in, an error and a wait) in each diagram format the merge touched, and shows the
-pictures on the run's summary page. One workflow per format: [DOT](.github/workflows/dot.yml), [Mermaid](.github/workflows/mermaid.yml),
-[D2](.github/workflows/d2.yml), [PlantUML](.github/workflows/plantuml.yml).
+pictures on the run's summary page. One workflow per format: [DOT](../.github/workflows/export-dot.yml), [Mermaid](../.github/workflows/export-mermaid.yml),
+[D2](../.github/workflows/export-d2.yml), [PlantUML](../.github/workflows/export-plantuml.yml).
 
 | Format | Structure | Run replay |
 |---|---|---|
-| DOT | ![DOT structure](https://raw.githubusercontent.com/hovsep/fmesh-export/ci-graphs/latest/dot/static.png) | ![DOT cycles](https://raw.githubusercontent.com/hovsep/fmesh-export/ci-graphs/latest/dot/cycles.gif) |
-| Mermaid | ![Mermaid structure](https://raw.githubusercontent.com/hovsep/fmesh-export/ci-graphs/latest/mermaid/static.png) | ![Mermaid cycles](https://raw.githubusercontent.com/hovsep/fmesh-export/ci-graphs/latest/mermaid/cycles.gif) |
-| D2 | ![D2 structure](https://raw.githubusercontent.com/hovsep/fmesh-export/ci-graphs/latest/d2/static.png) | ![D2 cycles](https://raw.githubusercontent.com/hovsep/fmesh-export/ci-graphs/latest/d2/cycles.gif) |
-| PlantUML | ![PlantUML structure](https://raw.githubusercontent.com/hovsep/fmesh-export/ci-graphs/latest/plantuml/static.png) | ![PlantUML cycles](https://raw.githubusercontent.com/hovsep/fmesh-export/ci-graphs/latest/plantuml/cycles.gif) |
+| DOT | ![DOT structure](https://raw.githubusercontent.com/hovsep/fmesh-hub/ci-graphs-export/latest/dot/static.png) | ![DOT cycles](https://raw.githubusercontent.com/hovsep/fmesh-hub/ci-graphs-export/latest/dot/cycles.gif) |
+| Mermaid | ![Mermaid structure](https://raw.githubusercontent.com/hovsep/fmesh-hub/ci-graphs-export/latest/mermaid/static.png) | ![Mermaid cycles](https://raw.githubusercontent.com/hovsep/fmesh-hub/ci-graphs-export/latest/mermaid/cycles.gif) |
+| D2 | ![D2 structure](https://raw.githubusercontent.com/hovsep/fmesh-hub/ci-graphs-export/latest/d2/static.png) | ![D2 cycles](https://raw.githubusercontent.com/hovsep/fmesh-hub/ci-graphs-export/latest/d2/cycles.gif) |
+| PlantUML | ![PlantUML structure](https://raw.githubusercontent.com/hovsep/fmesh-hub/ci-graphs-export/latest/plantuml/static.png) | ![PlantUML cycles](https://raw.githubusercontent.com/hovsep/fmesh-hub/ci-graphs-export/latest/plantuml/cycles.gif) |
 
 Run it locally: `go run ./internal/cmd/showcase -format d2 out`.
 
@@ -146,8 +146,8 @@ struct tags to the types there). A new format `xyz` needs:
    The `d2` tests cover all of these.
 5. **The showcase:** add the format to `formats` in [`internal/cmd/showcase`](internal/cmd/showcase/main.go).
 6. **CI** (diagram formats only; data formats have nothing to render): copy
-   `.github/workflows/d2.yml` to `xyz.yml`, and add an `xyz)` case to the
-   "Install renderer" and "Render images" steps of `render.yml`. Pin the renderer version and check
+   `.github/workflows/export-d2.yml` to `export-xyz.yml`, and add an `xyz)` case to the
+   "Install renderer" and "Render images" steps of `export-render.yml`. Pin the renderer version and check
    its SHA-256 there.
 7. **Docs:** add a row to the format table and the live-example table above.
 
@@ -160,4 +160,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-See [LICENSE](LICENSE).
+See [LICENSE](../LICENSE).

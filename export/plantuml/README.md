@@ -10,19 +10,19 @@ component diagram.
   output.
 
 `New(opts...)` returns an `Exporter`. It implements this module's
-[`export.Exporter`](https://pkg.go.dev/github.com/hovsep/fmesh-export), like every format in this
+[`export.Exporter`](https://pkg.go.dev/github.com/hovsep/fmesh-hub/export), like every format in this
 module. It holds only its options: reuse one value for many meshes.
 
 ## Install
 
 ```sh
-go get github.com/hovsep/fmesh-export/plantuml
+go get github.com/hovsep/fmesh-hub/export/plantuml
 ```
 
 ## Static diagram
 
 ```go
-import "github.com/hovsep/fmesh-export/plantuml"
+import "github.com/hovsep/fmesh-hub/export/plantuml"
 
 e := plantuml.New()
 // ... build fm: add components and pipes ...

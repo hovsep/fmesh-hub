@@ -1,15 +1,15 @@
-name: Render
+name: Export Render
 
-# Reusable: renders the showcase mesh (internal/cmd/showcase) in one export
-# format. Called by one workflow per format (dot.yml, mermaid.yml, d2.yml,
-# plantuml.yml), so each format runs, passes and fails on its own.
+# Reusable: renders the showcase mesh (export/internal/cmd/showcase) in one export
+# format. Called by one workflow per format (export-dot.yml, export-mermaid.yml,
+# export-d2.yml, export-plantuml.yml), so each format runs, passes and fails on its own.
 #
 # Two jobs, so the write token never meets PR code or third-party tools:
 # - render: read-only token, no persisted checkout credentials. Builds the
 #   showcase, runs the (pinned, checksum-verified) renderer and uploads the
 #   images as an artifact.
 # - publish: push to main only. The only job with write access; it runs no
-#   repo code, just downloads the artifact and updates the ci-graphs branch.
+#   repo code, just downloads the artifact and updates the ci-graphs-export branch.
 on:
   workflow_call:
     inputs:
@@ -24,7 +24,7 @@ permissions:
 env:
   FORMAT: ${{ inputs.format }}
   # Images are published here: <commit>/<format>/ and latest/<format>/.
-  GRAPHS_BRANCH: ci-graphs
+  GRAPHS_BRANCH: ci-graphs-export
   # How many commits keep their images on the branch.
   KEEP: 30
   # Renderer versions. Bump together with the checksums.
@@ -40,8 +40,11 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    # The module builds from its own go.mod, as its users build it.
+    env:
+      GOWORK: "off"
     concurrency:
-      group: render-${{ inputs.format }}-${{ github.ref }}
+      group: export-render-${{ inputs.format }}-${{ github.ref }}
       cancel-in-progress: true
     steps:
       - name: Checkout
@@ -52,7 +55,8 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
-          go-version-file: go.mod
+          go-version-file: export/go.mod
+          cache-dependency-path: export/go.sum
 
       - name: Install renderer
         run: |
@@ -84,10 +88,11 @@ jobs:
           esac
 
       - name: Export the showcase mesh
+        working-directory: export
         run: go run ./internal/cmd/showcase -format "$FORMAT" out
 
       - name: Render images
-        working-directory: out
+        working-directory: export/out
         run: |
           set -euo pipefail
           for src in static.* cycle-*; do
@@ -105,7 +110,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: graph-${{ inputs.format }}
-          path: out
+          path: export/out
 
       - name: Summary
         if: github.event_name != 'push'
@@ -115,7 +120,7 @@ jobs:
             echo
             echo "Pull requests do not publish images. Download the **graph-${FORMAT}** artifact of this run to see them."
             echo
-            echo "Cycles rendered: $(ls out/cycle-*.png | wc -l)"
+            echo "Cycles rendered: $(ls export/out/cycle-*.png | wc -l)"
           } >> "$GITHUB_STEP_SUMMARY"
 
   publish:
@@ -181,7 +186,7 @@ jobs:
                 "$remote" "publish:refs/heads/${GRAPHS_BRANCH}"; then
               exit 0
             fi
-            echo "ci-graphs moved under us (attempt $attempt), retrying"
+            echo "$GRAPHS_BRANCH moved under us (attempt $attempt), retrying"
             sleep $((attempt * 3))
           done
           echo "could not publish after 5 attempts" >&2

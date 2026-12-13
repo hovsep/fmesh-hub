@@ -4,7 +4,7 @@ Export an [F-Mesh](https://github.com/hovsep/fmesh) mesh as YAML: its structure,
 cycle of a run. Use it for config-style review, diffs in pull requests, or snapshots in tests.
 
 `New()` returns an `Exporter`. It implements this module's
-[`export.Exporter`](https://pkg.go.dev/github.com/hovsep/fmesh-export), like every format in this
+[`export.Exporter`](https://pkg.go.dev/github.com/hovsep/fmesh-hub/export), like every format in this
 module. It has no options and no state: reuse one value for many meshes.
 
 The documents are exactly the ones the [`json`](../json) exporter writes, in YAML syntax. Both
@@ -13,13 +13,13 @@ packages share the types: `yaml.Mesh` is `json.Mesh`.
 ## Install
 
 ```bash
-go get github.com/hovsep/fmesh-export/yaml
+go get github.com/hovsep/fmesh-hub/export/yaml
 ```
 
 ## Structure
 
 ```go
-import "github.com/hovsep/fmesh-export/yaml"
+import "github.com/hovsep/fmesh-hub/export/yaml"
 
 data, err := yaml.New().Export(fm)
 ```

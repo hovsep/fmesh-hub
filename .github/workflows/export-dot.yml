@@ -1,0 +1,35 @@
+name: Export DOT
+
+# Renders the showcase mesh as DOT; see export-render.yml. Runs only when something
+# the DOT output depends on changes.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "export/dot/**"
+      - "export/internal/**"
+      - "export/*.go"
+      - "export/go.mod"
+      - "export/go.sum"
+      - ".github/workflows/export-dot.yml"
+      - ".github/workflows/export-render.yml"
+  pull_request:
+    paths:
+      - "export/dot/**"
+      - "export/internal/**"
+      - "export/*.go"
+      - "export/go.mod"
+      - "export/go.sum"
+      - ".github/workflows/export-dot.yml"
+      - ".github/workflows/export-render.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    permissions:
+      contents: write
+    uses: ./.github/workflows/export-render.yml
+    with:
+      format: dot

@@ -1,4 +1,4 @@
-module github.com/hovsep/fmesh-export
+module github.com/hovsep/fmesh-hub/export
 
 go 1.27
 

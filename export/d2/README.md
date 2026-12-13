@@ -9,19 +9,19 @@ Export an [F-Mesh](https://github.com/hovsep/fmesh) mesh as [D2](https://d2lang.
 - The export only reads the mesh. It never changes it.
 
 `New(opts...)` returns an `Exporter`. It implements this module's
-[`export.Exporter`](https://pkg.go.dev/github.com/hovsep/fmesh-export), like every format in this
+[`export.Exporter`](https://pkg.go.dev/github.com/hovsep/fmesh-hub/export), like every format in this
 module. It holds only its options: reuse one value for many meshes.
 
 ## Install
 
 ```sh
-go get github.com/hovsep/fmesh-export/d2
+go get github.com/hovsep/fmesh-hub/export/d2
 ```
 
 ## Static diagram
 
 ```go
-import "github.com/hovsep/fmesh-export/d2"
+import "github.com/hovsep/fmesh-hub/export/d2"
 
 e := d2.New()
 // ... build fm: add components and pipes ...
