@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Prints the modules a change touches, as a JSON array of directories, for
-# the CI matrix: modules=["export","tools/mesh2web"].
+# the CI matrix: modules=["export","tools/debugger"].
 #
 # A module is a directory with a go.mod. A changed file belongs to the
 # deepest module directory above it. A change to something every module uses

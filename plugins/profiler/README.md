@@ -101,7 +101,8 @@ for _, r := range prof.Timeline() {
 - Y-axis: `Duration`, `Activations`, `Errors`, `Panics`, `Waiting`, `SignalsMoved`.
 - `SignalsMoved` counts what the drain *after* that cycle delivered, and needs `ModeThroughput`.
   The **last cycle of a run always shows zero**: the mesh stops before draining it.
-- A `Duration` of zero means the cycle never finished (a hook failed), not that it was instant.
+- A `Duration` of zero means the cycle never finished (an AfterCycle hook
+  panicked), not that it was instant.
 - `SetTimelineLimit(n)` caps how many records are kept. The default is 10,000 (about 1 MB); zero
   means no limit. Old records are dropped in chunks, so the cap is a ceiling, not an exact count.
 

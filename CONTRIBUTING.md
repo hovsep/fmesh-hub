@@ -35,7 +35,7 @@ To build against an unreleased fmesh, use a workspace above the checkouts, as fm
 2. Add a `Makefile` with the targets `fmt fmt-check test race lint fix deps check` (copy one from
    an existing module).
 3. Run `make work` at the root.
-4. Add a README and tests.
+4. Add tests and a README with the coverage badge (copy it from an existing module).
 
 CI finds the new module by its `go.mod`. No workflow changes are needed.
 
@@ -53,16 +53,16 @@ CI finds the new module by its `go.mod`. No workflow changes are needed.
 Each module is released on its own. Tag `<module directory>/vMAJOR.MINOR.PATCH` on `main`:
 
 ```bash
-git tag tools/mesh2web/v0.1.0 && git push origin tools/mesh2web/v0.1.0
+git tag tools/debugger/v0.1.0 && git push origin tools/debugger/v0.1.0
 ```
 
 [release.yml](.github/workflows/release.yml) checks the tag and the module, runs the tests, and
 creates the GitHub release.
 
-- The tag is plain semver. A suffix (`tools/mesh2web/v0.1.0-rc1`) makes a pre-release, which
+- The tag is plain semver. A suffix (`tools/debugger/v0.1.0-rc1`) makes a pre-release, which
   `go get` skips, and the module proxy caches every tag forever. Codenames go in the release title.
-- From v2 on, the module path ends in `/vN` (`github.com/hovsep/fmesh-hub/tools/mesh2web/v2`),
-  and the tag is still `tools/mesh2web/v2.0.0`.
+- From v2 on, the module path ends in `/vN` (`github.com/hovsep/fmesh-hub/tools/debugger/v2`),
+  and the tag is still `tools/debugger/v2.0.0`.
 
 ## Pull request guidelines
 

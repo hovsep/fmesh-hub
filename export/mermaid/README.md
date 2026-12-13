@@ -45,12 +45,12 @@ ri, err := fm.Run(ctx)
 if err != nil {
     return err
 }
-for i, c := range ri.Cycles.All() {
+for c := range ri.Cycles.All() {
     src, err := e.ExportCycle(fm, c) // one chart for cycle c
     if err != nil {
         return err
     }
-    if err := os.WriteFile(fmt.Sprintf("cycle-%03d.mmd", i+1), src, 0o644); err != nil {
+    if err := os.WriteFile(fmt.Sprintf("cycle-%03d.mmd", c.Number()), src, 0o644); err != nil {
         return err
     }
 }
@@ -76,8 +76,8 @@ if err != nil {
 ```
 
 Default colors: green = OK, gold = no input, red = error, hot pink = panic, orange = hook failed,
-blue / purple = waiting (dropping / keeping inputs). Change one with `WithResultColor`; the
-others keep their defaults.
+brown = state store failed, blue / purple = waiting (dropping / keeping inputs). Change one with
+`WithResultColor`; the others keep their defaults.
 
 ## Options
 

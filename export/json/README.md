@@ -46,7 +46,7 @@ data, err := json.New().Export(fm)
 
 ```go
 ri, err := fm.Run(ctx)
-for _, c := range ri.Cycles.All() {
+for c := range ri.Cycles.All() {
     frame, err := json.New().ExportCycle(fm, c)
 }
 ```

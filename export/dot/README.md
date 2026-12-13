@@ -53,12 +53,12 @@ ri, err := fm.Run(ctx)
 if err != nil {
     return err
 }
-for i, c := range ri.Cycles.All() {
+for c := range ri.Cycles.All() {
     src, err := e.ExportCycle(fm, c) // one graph for cycle c
     if err != nil {
         return err
     }
-    if err := os.WriteFile(fmt.Sprintf("cycle-%03d.dot", i+1), src, 0o644); err != nil {
+    if err := os.WriteFile(fmt.Sprintf("cycle-%03d.dot", c.Number()), src, 0o644); err != nil {
         return err
     }
 }
@@ -83,9 +83,10 @@ if err != nil {
 }
 ```
 
-Each legend counts the components in every activation state (OK, No input, error, panic, hook failed,
-waiting). Colors: green = OK, yellow = no input, red = error, pink = panic, orange = hook failed,
-blue / purple = waiting (dropping / keeping inputs).
+Each legend counts the components in every activation state (OK, No input, error, panic, hook
+failed, state store failed, waiting). Colors: green = OK, yellow = no input, red = error,
+pink = panic, orange = hook failed, brown = state store failed, blue / purple = waiting
+(dropping / keeping inputs).
 
 Make an animation (needs ImageMagick):
 

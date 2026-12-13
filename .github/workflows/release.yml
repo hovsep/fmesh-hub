@@ -1,7 +1,7 @@
 name: Release
 
 # Releases one module. Tag <module dir>/vMAJOR.MINOR.PATCH on main, for
-# example export/v1.3.0 or tools/mesh2web/v0.1.0. Go finds a module version in
+# example export/v1.3.0 or tools/debugger/v0.1.0. Go finds a module version in
 # a multi-module repo only through a tag whose prefix is exactly the module's
 # directory.
 #

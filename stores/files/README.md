@@ -30,16 +30,18 @@ c, err := component.New("counter",
 
 The component now loads its State from `dir` before its first activation and writes
 changes back after every activation that succeeds or waits. A failed activation rolls State back.
-How loading, committing and rollback work is described in the fmesh wiki (Component, "Keeping
-state in a store").
+How loading, committing and rollback work is described in the fmesh wiki:
+[Keeping state in a store](https://github.com/hovsep/fmesh/wiki/301.-Component#keeping-state-in-a-store).
 
 ## The files
 
-- One file per scope (`mesh name/component name`, with the optional scope prefix in front). The
-  scope is URL-escaped into the file name, so `app/counter` is `app%2Fcounter.json`.
-- The file is a JSON object of key to value bytes (base64). With `component.WithStateCodec(statestore.JSON())`
-  those bytes are themselves JSON, readable by other systems; with the default Gob codec they keep
-  Go types exactly.
+- One file per scope (`mesh name/component name`, with the optional
+  `component.WithStateScopePrefix` in front). The scope is URL-escaped into the file name, so
+  `app/counter` is `app%2Fcounter.json`.
+- The file is a JSON object of key to value bytes (base64). With
+  `component.WithStateStore(store, component.WithStateCodec(statestore.JSON()))` those bytes are
+  themselves JSON, readable by other systems; with the default Gob codec they keep Go types
+  exactly.
 - A save writes a temporary file, syncs it, renames it over the old one and syncs the directory,
   so a crash leaves the old or the new file, never half of one.
 - A scope whose last key is deleted removes its file.

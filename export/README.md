@@ -43,7 +43,7 @@ ri, err := fm.Run(ctx)
 if err != nil {
     return err
 }
-for _, c := range ri.Cycles.All() {
+for c := range ri.Cycles.All() {
     frame, err := e.ExportCycle(fm, c) // the structure, colored by the results of cycle c
     if err != nil {
         return err
