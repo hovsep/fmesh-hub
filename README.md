@@ -25,8 +25,8 @@ Every extension in the hub:
 | `plugins/<name>/` | Mesh and port plugins | `plugins/profiler`, `plugins/autowire`, `plugins/cron`, `plugins/typecheck` |
 | `stores/<name>/` | State stores for `component.WithStateStore` | [`stores/files`](stores/files) |
 | `components/<name>/` | Reusable components | none yet |
-| `meshes/<name>/` | Ready-to-use meshes | `meshes/fsm`, `meshes/nn-xor` |
-| `tools/<name>/` | Programs and wrappers around a mesh | `tools/debugger`, `tools/expr2mesh`, `tools/mesh2web` |
+| `meshes/<name>/` | Ready-to-use meshes | none yet |
+| `tools/<name>/` | Programs and wrappers around a mesh | `tools/debugger`, `tools/expr2mesh` |
 
 A directory appears with its first extension.
 
