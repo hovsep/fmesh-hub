@@ -15,7 +15,6 @@
 *.out
 coverage.*
 !coverage.go
-!.github/workflows/coverage.yml
 *.coverprofile
 profile.cov
 

@@ -1,6 +1,6 @@
 # typecheck: payload type checks on ports
 
-[![coverage](https://hovsep.github.io/fmesh-hub/plugins/typecheck/coverage.svg)](https://hovsep.github.io/fmesh-hub/)
+[![coverage](https://hovsep.github.io/fmesh/hub/plugins/typecheck/coverage.svg)](https://hovsep.github.io/fmesh/hub/)
 
 F-Mesh signals are untyped on purpose: a payload is `any`, so one pipe can carry anything. When a
 port should only ever see one type, a mismatch normally shows up late, as a failed `signal.As[T]`

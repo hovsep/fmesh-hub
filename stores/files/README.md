@@ -1,6 +1,6 @@
 # stores/files: component State in files
 
-[![coverage](https://hovsep.github.io/fmesh-hub/stores/files/coverage.svg)](https://hovsep.github.io/fmesh-hub/)
+[![coverage](https://hovsep.github.io/fmesh/hub/stores/files/coverage.svg)](https://hovsep.github.io/fmesh/hub/)
 
 fmesh keeps a component's `State()` in a state store when the component has one
 (`component.WithStateStore`). fmesh itself ships the contract (`statestore.Store`), the Gob and

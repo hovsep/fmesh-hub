@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Builds the static coverage site published on GitHub Pages, one section per
-# module:
+# Builds the static coverage site, one section per module. The Coverage
+# workflow of hovsep/fmesh runs it and publishes the result at
+# https://hovsep.github.io/fmesh/hub/:
 #   index.html               total, per-module and per-package coverage
 #   coverage.svg             badge for the root README (all modules together)
 #   <module>/coverage.svg    badge for the module's README

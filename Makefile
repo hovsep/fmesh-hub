@@ -10,7 +10,8 @@ fmt fmt-check test race lint fix deps check:
 work:
 	go work use -r .
 
-# The coverage site the Coverage workflow publishes to GitHub Pages, in _site/:
+# The coverage site, in _site/. The Coverage workflow of hovsep/fmesh builds it
+# and publishes it at https://hovsep.github.io/fmesh/hub/:
 # every module (or M=...), each tested from its own go.mod.
 cover-site:
 	.github/scripts/coverage-site.sh _site $(M)
