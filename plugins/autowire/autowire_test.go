@@ -159,11 +159,11 @@ func TestAutowire(t *testing.T) {
 		logger := mustComponent("logger",
 			component.WithInputs("time"),
 			component.WithActivationFunc(func(context.Context, *component.Component) error { return nil }))
-		logger.InputByName("time").SetupHooks(func(hooks *port.Hooks) {
+		require.NoError(t, logger.InputByName("time").SetupHooks(func(hooks *port.Hooks) {
 			hooks.OnInboundPipe(func(context.Context, *port.InboundPipeContext) error {
 				return errors.New("refused")
 			})
-		})
+		}))
 
 		err = fm.AddComponents(
 			mustComponent("clock",
