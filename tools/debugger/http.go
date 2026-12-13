@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"io/fs"
+	"net"
 	"net/http"
+	"strings"
 )
 
 //go:embed ui
@@ -21,9 +23,15 @@ var uiFiles embed.FS
 //	POST   /api/breakpoints  add a Breakpoint (JSON body)
 //	DELETE /api/breakpoints  remove a Breakpoint (JSON body)
 //
-// It has no authentication: serve it on localhost. Cross-origin requests that
-// change state are refused (http.CrossOriginProtection), so another web page
-// open in the same browser cannot drive the run.
+// It has no authentication: serve it on localhost. Two checks keep other web
+// pages open in the same browser out:
+//
+//   - Requests whose Host header is not localhost, 127.0.0.1 or [::1] (any
+//     port), or a host given with WithAllowedHosts, get 403. This stops DNS
+//     rebinding, where a page on a name that resolves to 127.0.0.1 would be
+//     same-origin and could read the snapshot and drive the run.
+//   - Cross-origin requests that change state are refused
+//     (http.CrossOriginProtection).
 func (d *Debugger) Handler() http.Handler {
 	mux := http.NewServeMux()
 	ui, err := fs.Sub(uiFiles, "ui")
@@ -40,7 +48,27 @@ func (d *Debugger) Handler() http.Handler {
 	mux.HandleFunc("POST /api/pause", d.control(d.Pause))
 	mux.HandleFunc("POST /api/breakpoints", d.breakpoint(d.Break))
 	mux.HandleFunc("DELETE /api/breakpoints", d.breakpoint(d.Clear))
-	return http.NewCrossOriginProtection().Handler(mux)
+	return d.checkHost(http.NewCrossOriginProtection().Handler(mux))
+}
+
+// hostName is host without its port and IPv6 brackets, in lower case:
+// "[::1]:8080" gives "::1".
+func hostName(host string) string {
+	if h, _, err := net.SplitHostPort(host); err == nil {
+		host = h
+	}
+	return strings.ToLower(strings.TrimSuffix(strings.TrimPrefix(host, "["), "]"))
+}
+
+// checkHost refuses requests for a host name the debugger does not answer.
+func (d *Debugger) checkHost(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !d.allowedHosts[hostName(r.Host)] {
+			http.Error(w, "host not allowed: open the debugger on localhost, or see WithAllowedHosts", http.StatusForbidden)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 func (d *Debugger) control(action func()) http.HandlerFunc {

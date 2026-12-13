@@ -245,6 +245,31 @@ func TestCrossOriginControlIsRefused(t *testing.T) {
 	assert.Equal(t, http.StatusForbidden, resp.StatusCode)
 }
 
+func TestOtherHostsAreRefused(t *testing.T) {
+	d, err := New(chain(t), WithAllowedHosts("Debug.Box", "other.box:9000", "[fe80::1]"))
+	require.NoError(t, err)
+	srv := httptest.NewServer(d.Handler())
+	defer srv.Close()
+
+	get := func(host string) int {
+		req, reqErr := http.NewRequest(http.MethodGet, srv.URL+"/api/snapshot", http.NoBody) //nolint:noctx // test server
+		require.NoError(t, reqErr)
+		req.Host = host
+		resp, doErr := http.DefaultClient.Do(req)
+		require.NoError(t, doErr)
+		require.NoError(t, resp.Body.Close())
+		return resp.StatusCode
+	}
+	for _, host := range []string{"localhost:8080", "LOCALHOST", "127.0.0.1:1", "[::1]:8080", "[::1]", "debug.box:80", "other.box", "[fe80::1]:8080"} {
+		assert.Equal(t, http.StatusOK, get(host), host)
+	}
+	// A page on a rebound name is same-origin for the browser: only the Host
+	// header tells it apart.
+	for _, host := range []string{"attacker.example:8080", "attacker.example", "127.0.0.2", "localhost.attacker.example"} {
+		assert.Equal(t, http.StatusForbidden, get(host), host)
+	}
+}
+
 func TestNewWhileRunningFails(t *testing.T) {
 	fm := chain(t)
 	d, err := New(fm)

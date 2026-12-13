@@ -64,6 +64,17 @@ func WithBreakpoints(bps ...Breakpoint) Option {
 	}
 }
 
+// WithAllowedHosts lets Handler answer requests for these host names too,
+// besides localhost, 127.0.0.1 and ::1: for example the machine's name when
+// the UI is opened from another computer. Ports are ignored.
+func WithAllowedHosts(hosts ...string) Option {
+	return func(d *Debugger) {
+		for _, h := range hosts {
+			d.allowedHosts[hostName(h)] = true
+		}
+	}
+}
+
 // Debugger controls one mesh. Its methods are safe for concurrent use.
 type Debugger struct {
 	fm *fmesh.FMesh
@@ -72,21 +83,25 @@ type Debugger struct {
 	mode        Mode
 	next        Mode // mode the next Run starts in, set by controls used between runs
 	breakpoints map[Breakpoint]bool
-	snapshot    *Snapshot
-	hit         []Breakpoint
-	resume      chan struct{} // closed to let a paused run go on
-	changed     chan struct{} // closed and replaced on every state change
+	// allowedHosts are the Host header names Handler answers, besides the
+	// loopback names.
+	allowedHosts map[string]bool
+	snapshot     *Snapshot
+	hit          []Breakpoint
+	resume       chan struct{} // closed to let a paused run go on
+	changed      chan struct{} // closed and replaced on every state change
 }
 
 // New attaches a debugger to fm. Call it before Run; it fails while fm runs.
 // By default the run pauses before its first cycle.
 func New(fm *fmesh.FMesh, opts ...Option) (*Debugger, error) {
 	d := &Debugger{
-		fm:          fm,
-		mode:        Paused,
-		next:        Paused,
-		breakpoints: map[Breakpoint]bool{},
-		changed:     make(chan struct{}),
+		fm:           fm,
+		mode:         Paused,
+		next:         Paused,
+		breakpoints:  map[Breakpoint]bool{},
+		allowedHosts: map[string]bool{"localhost": true, "127.0.0.1": true, "::1": true},
+		changed:      make(chan struct{}),
 	}
 	for _, opt := range opts {
 		opt(d)
