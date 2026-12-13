@@ -2,7 +2,6 @@ package autowire
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
 	"github.com/hovsep/fmesh"
@@ -10,79 +9,75 @@ import (
 	"github.com/hovsep/fmesh/port"
 )
 
-// Autowire pipes components together by naming convention instead of by hand: an
-// input port named by InputNameFor(source, output) is wired to that output. See
-// the wiki page on plugins for when to reach for it.
+// WithPrefixed is a mesh option that wires an output to any input named
+// "<prefix><component>_<port>".
 //
-// Wiring happens in both directions as components are added, so the order of
-// AddComponents does not matter. A component must carry its ports when it is
-// added, though — arrival is the only moment it is looked at, so ports added
-// later with AddInputs/AddOutputs are never wired, and nothing reports it.
-//
-// One convention per instance, each with its own PluginName; a mesh that wants
-// two rules registers two plugins.
-type Autowire struct {
-	// InputNameFor maps a source component and one of its output ports to the
-	// input port name that should receive it. Returning "" declines to wire.
-	InputNameFor func(source *component.Component, output *port.Port) string
-
-	// PluginName distinguishes one convention from another on the same mesh.
-	// Defaults to "autowire".
-	PluginName string
-}
-
-// Autowire is a mesh plugin: the compiler rejects it anywhere else.
-var _ fmesh.Plugin = (*Autowire)(nil)
-
-// Prefixed wires an output to any input named "<prefix><component>_<port>".
-//
-// For example, Prefixed("metric_") wires component cpu's load output to an
+// For example, WithPrefixed("metric_") wires component cpu's load output to an
 // input named "metric_cpu_load".
-func Prefixed(prefix string) *Autowire {
-	return &Autowire{
-		PluginName: "autowire:prefixed:" + prefix,
-		InputNameFor: func(source *component.Component, output *port.Port) string {
-			return fmt.Sprintf("%s%s_%s", prefix, source.Name(), output.Name())
-		},
-	}
+func WithPrefixed(prefix string) fmesh.Option {
+	return with("prefixed:"+prefix, func(source *component.Component, output *port.Port) string {
+		return fmt.Sprintf("%s%s_%s", prefix, source.Name(), output.Name())
+	})
 }
 
-// Broadcast wires every output named portName to every input of the
-// same name.
-func Broadcast(portName string) *Autowire {
-	return BroadcastAs(portName, portName)
+// WithBroadcast is a mesh option that wires every output named portName to
+// every input of the same name.
+func WithBroadcast(portName string) fmesh.Option {
+	return WithBroadcastAs(portName, portName)
 }
 
-// BroadcastAs wires every output named outputName to every input named
-// inputName.
+// WithBroadcastAs is a mesh option that wires every output named outputName to
+// every input named inputName.
 //
 // This is the clock case, where the two differ: a component emitting "tick"
 // feeds everything that declared an input called "time", including the
 // components added after it.
-func BroadcastAs(outputName, inputName string) *Autowire {
-	return &Autowire{
-		PluginName: "autowire:broadcast:" + outputName + "->" + inputName,
-		InputNameFor: func(_ *component.Component, output *port.Port) string {
-			if output.Name() != outputName {
-				return ""
-			}
-			return inputName
-		},
-	}
+func WithBroadcastAs(outputName, inputName string) fmesh.Option {
+	return with("broadcast:"+outputName+"->"+inputName, func(_ *component.Component, output *port.Port) string {
+		if output.Name() != outputName {
+			return ""
+		}
+		return inputName
+	})
 }
 
-// Name implements fmesh.Plugin.
-func (a *Autowire) Name() string {
-	if a.PluginName == "" {
-		return "autowire"
-	}
-	return a.PluginName
+// WithRule is a mesh option that wires by a rule of your own: inputNameFor maps
+// a source component and one of its output ports to the input port name that
+// should receive it, and returns "" to decline. name tells rules apart on one
+// mesh; the plugin registers as "autowire:<name>".
+func WithRule(name string, inputNameFor func(source *component.Component, output *port.Port) string) fmesh.Option {
+	return with(name, inputNameFor)
 }
 
-// Init implements fmesh.Plugin.
-func (a *Autowire) Init(fm *fmesh.FMesh) error {
-	if a.InputNameFor == nil {
-		return errors.New("autowire: InputNameFor must be set")
+func with(name string, inputNameFor func(*component.Component, *port.Port) string) fmesh.Option {
+	return fmesh.WithPlugins(&autowire{name: PluginPrefix + name, inputNameFor: inputNameFor})
+}
+
+// PluginPrefix starts the name of every autowire plugin, so
+// fm.HasPlugin(autowire.PluginPrefix + "broadcast:time->time") finds one.
+const PluginPrefix = "autowire:"
+
+// autowire is the mesh plugin every option adds. It pipes components together
+// by naming convention: an input named by inputNameFor(source, output) is wired
+// to that output.
+//
+// Wiring happens in both directions as components are added, so the order of
+// AddComponents does not matter. A component must carry its ports when it is
+// added, though: arrival is the only moment it is looked at, so ports added
+// later with AddInputs/AddOutputs are never wired, and nothing reports it.
+type autowire struct {
+	name         string
+	inputNameFor func(source *component.Component, output *port.Port) string
+}
+
+// autowire is a mesh plugin: the compiler rejects it anywhere else.
+var _ fmesh.Plugin = (*autowire)(nil)
+
+func (a *autowire) Name() string { return a.name }
+
+func (a *autowire) Init(fm *fmesh.FMesh) error {
+	if a.inputNameFor == nil {
+		return fmt.Errorf("%s: the rule must not be nil", a.name)
 	}
 
 	return fm.SetupHooks(func(hooks *fmesh.Hooks) {
@@ -108,9 +103,9 @@ func (a *Autowire) Init(fm *fmesh.FMesh) error {
 }
 
 // connect pipes every output of source to the matching input of destination.
-func (a *Autowire) connect(source, destination *component.Component) error {
+func (a *autowire) connect(source, destination *component.Component) error {
 	for out := range source.Outputs().All() {
-		name := a.InputNameFor(source, out)
+		name := a.inputNameFor(source, out)
 		if name == "" {
 			continue
 		}
