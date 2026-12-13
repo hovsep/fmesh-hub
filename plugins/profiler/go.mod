@@ -3,7 +3,7 @@ module github.com/hovsep/fmesh-hub/plugins/profiler
 go 1.27
 
 require (
-	github.com/hovsep/fmesh v1.18.1-0.20261213133040-e5d911b478b8
+	github.com/hovsep/fmesh v1.18.1-0.20261213133208-355c2a0908fa
 	github.com/stretchr/testify v1.12.1
 )
 
