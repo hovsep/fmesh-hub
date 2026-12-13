@@ -17,6 +17,8 @@ ri, err := fm.Run(ctx) // pauses before cycle 1; drive it from http://localhost:
 
 ## The UI
 
+![The debugger paused on a breakpoint at "report", showing the nine signals waiting on its input](docs/screenshot.png)
+
 - **Graph**: components in columns by pipe depth, input ports on the left, outputs on the right,
   pipes between them. A port shows how many signals it holds. Blue components hold input signals
   and activate in the next cycle; a green border marks a component that activated in the last
