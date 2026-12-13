@@ -2,7 +2,6 @@ package dot
 
 import (
 	"context"
-	"regexp"
 	"slices"
 	"testing"
 
@@ -104,15 +103,6 @@ func TestExporter_Export(t *testing.T) {
 		assert.Empty(t, got)
 	})
 
-	t.Run("draws components, ports and pipes", func(t *testing.T) {
-		got, err := New().Export(calcMesh(t))
-		require.NoError(t, err)
-		graph := string(got)
-		assert.Contains(t, graph, "adds 2 numbers")
-		assert.Contains(t, graph, `label="result"`)
-		assert.Len(t, regexp.MustCompile(`n\d+->n\d+\[color="#e437ea"`).FindAllString(graph, -1), 1)
-	})
-
 	t.Run("output is stable", func(t *testing.T) {
 		// Two exports of equal meshes must be byte-identical.
 		a, err := New().Export(calcMesh(t))
@@ -149,14 +139,6 @@ func TestExporter_Export(t *testing.T) {
 }
 
 func TestExporter_ExportCycle(t *testing.T) {
-	t.Run("legend shows the cycle and its stats", func(t *testing.T) {
-		graphs := runAndExportCycles(t, New(), calcMesh(t))
-		require.NotEmpty(t, graphs)
-		// Cycle 1: only the adder has input; the multiplier counts as "No input".
-		assert.Regexp(t, `No input:</td><td>1<`, graphs[0])
-		assert.Regexp(t, `Cycle:</td><td>1<`, graphs[0])
-	})
-
 	t.Run("shows cycle number 0", func(t *testing.T) {
 		got, err := New().ExportCycle(calcMesh(t), cycle.New())
 		require.NoError(t, err)

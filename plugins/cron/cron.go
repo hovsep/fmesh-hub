@@ -12,7 +12,7 @@ import (
 // PluginName is the name the plugin registers under.
 const PluginName = "cron"
 
-// ErrInvalidSchedule is returned by fmesh.New for a schedule that can never be valid.
+// ErrInvalidSchedule is wrapped by every error fmesh.New returns for a bad or reused schedule.
 var ErrInvalidSchedule = errors.New("invalid schedule")
 
 // Job is the work a schedule runs. It gets the run context and the current
@@ -169,7 +169,6 @@ type cron struct {
 	initialized  bool
 }
 
-// cron is a mesh plugin: the compiler rejects it anywhere else.
 var _ fmesh.Plugin = (*cron)(nil)
 
 // WithSchedules is a mesh option that runs the given schedules. Cycle numbers start

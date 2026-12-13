@@ -67,7 +67,7 @@ pipes:
 
 ```go
 ri, err := fm.Run(ctx)
-for _, c := range ri.Cycles.All() {
+for c := range ri.Cycles.All() {
     frame, err := yaml.New().ExportCycle(fm, c)
 }
 ```

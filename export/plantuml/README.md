@@ -46,12 +46,12 @@ ri, err := fm.Run(ctx)
 if err != nil {
     return err
 }
-for i, c := range ri.Cycles.All() {
+for c := range ri.Cycles.All() {
     src, err := e.ExportCycle(fm, c) // one diagram for cycle c
     if err != nil {
         return err
     }
-    if err := os.WriteFile(fmt.Sprintf("cycle-%03d.puml", i+1), src, 0o644); err != nil {
+    if err := os.WriteFile(fmt.Sprintf("cycle-%03d.puml", c.Number()), src, 0o644); err != nil {
         return err
     }
 }
@@ -78,7 +78,8 @@ if err != nil {
 
 - The title shows the cycle number.
 - Default border colors: green = OK, gold = no input, red = error, hot pink = panic,
-  orange = hook failed, blue / purple = waiting (dropping / keeping inputs).
+  orange = hook failed, brown = state store failed, blue / purple = waiting (dropping / keeping
+  inputs).
 - Change one color with `WithResultColor`. The others keep their defaults.
 
 ## Options

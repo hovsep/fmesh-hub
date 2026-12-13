@@ -37,7 +37,6 @@ type Store struct {
 // dirLocks holds one lock per absolute directory, shared by every Store on it.
 var dirLocks sync.Map // string -> *sync.Mutex
 
-// Store is a statestore.Store.
 var _ statestore.Store = (*Store)(nil)
 
 // New returns a store under dir, creating the directory if needed.

@@ -25,9 +25,9 @@ benchmarks, and a front door to F-Mesh for people who think in formulas.
 
 ## What the mesh looks like
 
-The expression above, exported with fmesh-export's `dot` and `mermaid` exporters
-(`dot.New().Export(e.Mesh())`). Variables fan out from the top, each operator is one component,
-and the value flows down to `result`, one level per cycle:
+The expression above, exported with the hub's [`export`](../../export) module
+(`dot.New().Export(e.Mesh())`, the same for `mermaid`). Variables fan out from the top, each
+operator is one component, and the value flows down to `result`, one level per cycle:
 
 ![The mesh built from (a + b) * max(a, c) > 10 ? "high" : "low"](docs/example.svg)
 

@@ -110,7 +110,6 @@ type plugin struct {
 	check *check
 }
 
-// plugin is a port plugin: the compiler rejects it anywhere else.
 var _ port.Plugin = (*plugin)(nil)
 
 func (*plugin) Name() string { return PluginName }

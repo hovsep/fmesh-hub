@@ -40,9 +40,8 @@ func (f Flow) with(n int) Flow {
 
 // PipeStat is one pipe's throughput.
 //
-// Each end is labeled "component.port". A port with no parent component is
-// labeled by its own name, which only happens outside a mesh -- and only there
-// can two pipes share a label, since port names are unique within a component.
+// Each end is "component.port", or the bare port name for a port outside a
+// component; only there can two pipes share a label.
 type PipeStat struct {
 	Source      string
 	Destination string
@@ -66,11 +65,9 @@ type pipeKey struct {
 
 // instrumentPipes counts the signals crossing one component's outbound pipes.
 //
-// Pipes are registered as well as counted so that one which never fires still
-// appears -- a pipe that carried nothing is the coldest pipe there is, and it
-// cannot be reported by a hook that only ever fires on traffic. Pipes wired after
-// the component arrives are caught by OnOutboundPipe; output ports added later
-// are not, the same limitation Autowire has.
+// Pipes are registered on arrival, so one that never carries a signal still
+// shows up. Pipes wired later are caught by OnOutboundPipe; output ports added
+// later are not.
 func (p *Profiler) instrumentPipes(c *component.Component) error {
 	for out := range c.Outputs().All() {
 		for in := range out.Pipes().All() {

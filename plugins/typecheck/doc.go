@@ -11,6 +11,7 @@
 // OnSignalsAdded port hook, which gates the put: a rejected batch is rolled
 // back and the put returns an error wrapping [ErrUnexpectedType]. On an input
 // port that is the drain delivering through a pipe, and a failed drain stops
-// the run under every error strategy, IgnoreAll included. On an output port it is the activation function's own PutSignals
-// call, so the mesh's error strategy decides what happens next.
+// the run under every error strategy, IgnoreAll included. On an output port it
+// is the activation function's own PutSignals call, so the mesh's error
+// strategy decides what happens next.
 package typecheck
