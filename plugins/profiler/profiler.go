@@ -125,6 +125,9 @@ type Profiler struct {
 	runIndex int
 }
 
+// Profiler is a mesh plugin: the compiler rejects it anywhere else.
+var _ fmesh.Plugin = (*Profiler)(nil)
+
 // New returns a plugin measuring the given dimensions, which are OR'd together.
 // With no arguments it measures [ModeTiming] alone.
 func New(modes ...Mode) *Profiler {
