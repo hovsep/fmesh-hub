@@ -31,50 +31,58 @@ const (
 // Option configures one schedule.
 type Option func(*Schedule)
 
-// Offset sets the first cycle an [Every] schedule fires on. The default is
-// the interval itself: Every(10) fires on 10, 20, 30; Every(10, Offset(1)) on
-// 1, 11, 21.
-func Offset(cycle int) Option {
-	return func(s *Schedule) { s.offset = cycle }
+// WithOffset sets the first cycle an [Every] schedule fires on. The default is
+// the interval itself: Every(10) fires on 10, 20, 30; Every(10, WithOffset(1))
+// on 1, 11, 21.
+func WithOffset(cycle int) Option {
+	return func(s *Schedule) { s.offset, s.offsetSet = cycle, true }
 }
 
-// Times stops the schedule after it has fired n times in one run.
-func Times(n int) Option {
-	return func(s *Schedule) { s.times = n }
+// WithTimes stops the schedule after its job has run n times in one run (n is
+// at least 1). A run whose job failed counts.
+func WithTimes(n int) Option {
+	return func(s *Schedule) { s.times, s.timesSet = n, true }
 }
 
-// AfterCycle runs the job after the cycle's activations instead of before them.
-func AfterCycle() Option {
+// WithAfterCycle runs the job after the cycle's activations, before the drain,
+// instead of before the activations. Use it to observe a cycle, not to feed
+// one: the drain clears the inputs of every component that activated in the
+// cycle, so signals put there are lost.
+func WithAfterCycle() Option {
 	return func(s *Schedule) { s.phase = after }
 }
 
 // Schedule is one job and the cycles it runs on. Build it with [Every], [At]
 // or [When].
 type Schedule struct {
-	name   string
-	job    Job
-	due    func(cycle int) bool
-	every  int
-	offset int
-	times  int
-	phase  phase
-	fired  int
-	err    error
+	name      string
+	job       Job
+	due       func(cycle int) bool
+	offset    int
+	offsetSet bool
+	times     int
+	timesSet  bool
+	phase     phase
+	fired     int
+	owner     *Cron
+	err       error
 }
 
-// Every runs job on every n-th cycle of a run, starting at cycle n, or at
-// [Offset] when given.
+// Every runs job on every n-th cycle of a run, starting at cycle n, or at the
+// cycle given by [WithOffset].
 func Every(n int, job Job, opts ...Option) *Schedule {
-	s := &Schedule{name: fmt.Sprintf("every %d", n), job: job, every: n, offset: n}
-	apply(s, opts)
-	switch {
-	case n < 1:
-		s.err = fmt.Errorf("%w: every %d: interval must be at least 1", ErrInvalidSchedule, n)
-	case s.offset < 1:
-		s.err = fmt.Errorf("%w: every %d: offset %d must be at least 1", ErrInvalidSchedule, n, s.offset)
+	s := newSchedule(fmt.Sprintf("every %d", n), job, opts)
+	if !s.offsetSet {
+		s.offset = n
+	}
+	if n < 1 {
+		s.fail("interval must be at least 1")
+	}
+	if s.offset < 1 {
+		s.fail(fmt.Sprintf("offset %d must be at least 1", s.offset))
 	}
 	s.due = func(cycle int) bool {
-		return cycle >= s.offset && (cycle-s.offset)%s.every == 0
+		return cycle >= s.offset && (cycle-s.offset)%n == 0
 	}
 	return s
 }
@@ -82,50 +90,60 @@ func Every(n int, job Job, opts ...Option) *Schedule {
 // At runs job on the listed cycles of a run.
 func At(cycles []int, job Job, opts ...Option) *Schedule {
 	set := slices.Clone(cycles)
-	s := &Schedule{name: fmt.Sprintf("at %v", set), job: job}
-	apply(s, opts)
+	s := newSchedule(fmt.Sprintf("at %v", set), job, opts)
+	if len(set) == 0 {
+		s.fail("no cycles")
+	}
 	for _, c := range set {
 		if c < 1 {
-			s.err = fmt.Errorf("%w: at %v: cycle %d must be at least 1", ErrInvalidSchedule, set, c)
+			s.fail(fmt.Sprintf("cycle %d must be at least 1", c))
 		}
 	}
-	if s.offset != 0 {
-		s.err = fmt.Errorf("%w: at %v: Offset applies to Every only", ErrInvalidSchedule, set)
-	}
+	s.rejectOffset()
 	s.due = func(cycle int) bool { return slices.Contains(set, cycle) }
 	return s
 }
 
 // When runs job on every cycle for which due returns true.
 func When(due func(cycle int) bool, job Job, opts ...Option) *Schedule {
-	s := &Schedule{name: "when", job: job, due: due}
-	apply(s, opts)
+	s := newSchedule("when", job, opts)
 	if due == nil {
-		s.err = fmt.Errorf("%w: when: nil predicate", ErrInvalidSchedule)
+		s.fail("nil predicate")
 	}
-	if s.offset != 0 {
-		s.err = fmt.Errorf("%w: when: Offset applies to Every only", ErrInvalidSchedule)
+	s.rejectOffset()
+	s.due = due
+	return s
+}
+
+func newSchedule(name string, job Job, opts []Option) *Schedule {
+	s := &Schedule{name: name, job: job}
+	for _, opt := range opts {
+		opt(s)
+	}
+	if job == nil {
+		s.fail("nil job")
+	}
+	if s.timesSet && s.times < 1 {
+		s.fail(fmt.Sprintf("WithTimes(%d) must be at least 1", s.times))
 	}
 	return s
 }
 
-func apply(s *Schedule, opts []Option) {
-	for _, opt := range opts {
-		opt(s)
-	}
-	if s.job == nil {
-		s.err = fmt.Errorf("%w: %s: nil job", ErrInvalidSchedule, s.name)
-	}
-	if s.times < 0 {
-		s.err = fmt.Errorf("%w: %s: Times(%d) must not be negative", ErrInvalidSchedule, s.name, s.times)
+func (s *Schedule) fail(reason string) {
+	s.err = errors.Join(s.err, fmt.Errorf("%w: %s: %s", ErrInvalidSchedule, s.name, reason))
+}
+
+func (s *Schedule) rejectOffset() {
+	if s.offsetSet {
+		s.fail("WithOffset applies to Every only")
 	}
 }
 
-// Fired reports how many times the schedule has run in the current or last run.
+// Fired reports how many times the job has run in the current or last run.
 func (s *Schedule) Fired() int { return s.fired }
 
 func (s *Schedule) maybeRun(ctx context.Context, c *fmesh.CycleContext) error {
-	if s.times > 0 && s.fired >= s.times {
+	if s.timesSet && s.fired >= s.times {
 		return nil
 	}
 	if !s.due(c.Cycle.Number()) {
@@ -141,13 +159,21 @@ func (s *Schedule) maybeRun(ctx context.Context, c *fmesh.CycleContext) error {
 // Cron is the mesh plugin returned by [New].
 type Cron struct {
 	schedules []*Schedule
+	// beforeFailed is the number of the cycle whose before phase failed: fmesh
+	// still runs AfterCycle for it, and the after phase skips it.
+	beforeFailed int
+	initialized  bool
 }
 
 // New returns a mesh plugin that runs the given schedules. Cycle numbers start
-// at 1 in every Run, and so does each schedule: Times counts per run.
+// at 1 in every Run, and so does each schedule: WithTimes counts per run.
 //
 // Schedules that are due in the same cycle and phase run in the order given
-// here. A Schedule belongs to one mesh; do not pass the same one to two.
+// here, and the first failing job ends the phase: later jobs of that cycle do
+// not run, nor does the after phase of a cycle whose before phase failed.
+//
+// A Cron and its schedules hold per-run counters, so each belongs to one mesh.
+// Passing one to a second mesh fails that mesh's New.
 func New(schedules ...*Schedule) *Cron {
 	return &Cron{schedules: schedules}
 }
@@ -157,23 +183,34 @@ func (*Cron) Name() string { return PluginName }
 
 // Init implements fmesh.Plugin.
 func (cr *Cron) Init(fm *fmesh.FMesh) error {
+	if cr.initialized {
+		return fmt.Errorf("%w: this cron plugin already belongs to another mesh", ErrInvalidSchedule)
+	}
 	var errs error
 	for _, s := range cr.schedules {
-		if s == nil {
+		switch {
+		case s == nil:
 			errs = errors.Join(errs, fmt.Errorf("%w: nil schedule", ErrInvalidSchedule))
-			continue
+		case s.owner != nil:
+			errs = errors.Join(errs, fmt.Errorf("%w: %s: schedule already belongs to another cron plugin", ErrInvalidSchedule, s.name))
+		default:
+			errs = errors.Join(errs, s.err)
 		}
-		errs = errors.Join(errs, s.err)
 	}
 	if errs != nil {
 		return errs
 	}
+	for _, s := range cr.schedules {
+		s.owner = cr
+	}
+	cr.initialized = true
 
 	return fm.SetupHooks(func(h *fmesh.Hooks) {
 		h.BeforeRun(func(context.Context, *fmesh.FMesh) error {
 			for _, s := range cr.schedules {
 				s.fired = 0
 			}
+			cr.beforeFailed = 0
 			return nil
 		})
 		h.BeforeCycle(cr.runPhase(before))
@@ -183,11 +220,17 @@ func (cr *Cron) Init(fm *fmesh.FMesh) error {
 
 func (cr *Cron) runPhase(p phase) func(context.Context, *fmesh.CycleContext) error {
 	return func(ctx context.Context, c *fmesh.CycleContext) error {
+		if p == after && cr.beforeFailed == c.Cycle.Number() {
+			return nil
+		}
 		for _, s := range cr.schedules {
 			if s.phase != p {
 				continue
 			}
 			if err := s.maybeRun(ctx, c); err != nil {
+				if p == before {
+					cr.beforeFailed = c.Cycle.Number()
+				}
 				return err
 			}
 		}

@@ -10,7 +10,7 @@ import "github.com/hovsep/fmesh-hub/plugins/cron"
 
 fm, err := fmesh.New("sim", fmesh.WithPlugins(cron.New(
     cron.Every(10, tick),                                  // cycles 10, 20, 30 ...
-    cron.Every(5, sample, cron.Offset(2), cron.Times(3)), // cycles 2, 7, 12
+    cron.Every(5, sample, cron.WithOffset(2), cron.WithTimes(3)), // cycles 2, 7, 12
     cron.At([]int{1, 100}, snapshot),                      // cycles 1 and 100
     cron.When(func(c int) bool { return c%7 == 0 }, check),
 )))
@@ -24,33 +24,39 @@ hook may: put signals on ports, read state, record metrics, return an error to s
 | Constructor | Fires on |
 |---|---|
 | `cron.Every(n, job)` | cycles `n, 2n, 3n, ...` |
-| `cron.Every(n, job, cron.Offset(k))` | cycles `k, k+n, k+2n, ...` |
+| `cron.Every(n, job, cron.WithOffset(k))` | cycles `k, k+n, k+2n, ...` |
 | `cron.At(cycles, job)` | the listed cycles |
 | `cron.When(pred, job)` | every cycle for which `pred(cycle)` is true |
 
 Options for any schedule:
 
-- `cron.Times(k)`: stop after `k` runs of the job.
-- `cron.AfterCycle()`: run after the cycle's activations, before the drain, instead of before them.
+- `cron.WithTimes(k)`: stop after `k` runs of the job (`k` at least 1; a failed run counts).
+- `cron.WithAfterCycle()`: run after the cycle's activations, before the drain, instead of before them.
 
 ## Semantics
 
 - **Phase.** By default a job runs in `BeforeCycle`, so signals it puts on input ports activate
-  their components in that same cycle. `AfterCycle()` runs it after the activations; the cycle's
-  activation results are visible in `c.Cycle`.
-- **Cycle numbers restart with every `Run`**, and so does `Times`: a schedule follows the run,
+  their components in that same cycle. `WithAfterCycle()` runs it after the activations; the
+  cycle's activation results are visible in `c.Cycle`. That phase is for **observing**, not
+  feeding: the drain clears the inputs of every component that activated in the cycle, so a
+  signal put there is lost, and on the final idle cycle it stays behind as the next run's seed.
+- **Cycle numbers restart with every `Run`**, and so does `WithTimes`: a schedule follows the run,
   not the mesh's lifetime.
 - **Order.** Schedules due in the same cycle and phase run in the order given to `New`.
 - **Errors.** A failing job fails the cycle like any failing cycle hook: the run stops and returns
-  the error, wrapped with the schedule and the cycle (`cron every 10, cycle 20: ...`).
-- **A schedule does not keep a mesh alive.** The run still ends naturally after a cycle in which
-  nothing activated. A job due after that never fires. To keep jobs firing on an idle mesh, keep
-  something busy (a component looping a signal back to itself), or feed the mesh from outside with
-  `fmesh.WithInbox`. A job that puts signals every cycle does keep the mesh running, by activating
-  something, until the cycle or time limit.
-- **Invalid schedules fail `fmesh.New`**: interval or offset below 1, a cycle below 1 in `At`, a
-  nil job or predicate, negative `Times`. All wrap `cron.ErrInvalidSchedule`.
-- A `Schedule` holds its run count (`Fired()`), so give each mesh its own.
+  the error, wrapped with the schedule and the cycle (`cron every 10, cycle 20: ...`). The first
+  failing job ends its phase: later jobs of that cycle do not run, and neither do the after-cycle
+  jobs of a cycle whose before-cycle job failed.
+- **A schedule does not keep a mesh alive, and it is not a wall clock.** It counts cycles. The run
+  still ends naturally after a cycle in which nothing activated, and a job due after that never
+  fires. To keep jobs firing, keep something busy (a component looping a signal back to itself).
+  A job that puts signals every cycle also keeps the mesh running, until the cycle or time limit.
+  An inbox (`fmesh.WithInbox`) does not help here: a mesh waiting on its inbox runs no cycles.
+- **Invalid schedules fail `fmesh.New`**: interval or offset below 1, `WithOffset` on `At` or
+  `When`, an empty or non-positive cycle list, a nil job or predicate, `WithTimes` below 1. All
+  wrap `cron.ErrInvalidSchedule`.
+- A `Cron` and its schedules hold per-run counters (`Fired()`), so each belongs to one mesh.
+  Passing one to a second mesh fails that mesh's `New`.
 
 ## Install
 

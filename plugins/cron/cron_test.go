@@ -64,12 +64,12 @@ func TestSchedules(t *testing.T) {
 		want     []int
 	}{
 		{name: "every", schedule: func(j Job) *Schedule { return Every(3, j) }, want: []int{3, 6, 9, 12, 15}},
-		{name: "every cycle", schedule: func(j Job) *Schedule { return Every(1, j, Times(4)) }, want: []int{1, 2, 3, 4}},
-		{name: "offset and times", schedule: func(j Job) *Schedule { return Every(5, j, Offset(2), Times(3)) }, want: []int{2, 7, 12}},
-		{name: "offset 1", schedule: func(j Job) *Schedule { return Every(4, j, Offset(1)) }, want: []int{1, 5, 9, 13}},
+		{name: "every cycle", schedule: func(j Job) *Schedule { return Every(1, j, WithTimes(4)) }, want: []int{1, 2, 3, 4}},
+		{name: "offset and times", schedule: func(j Job) *Schedule { return Every(5, j, WithOffset(2), WithTimes(3)) }, want: []int{2, 7, 12}},
+		{name: "offset 1", schedule: func(j Job) *Schedule { return Every(4, j, WithOffset(1)) }, want: []int{1, 5, 9, 13}},
 		{name: "at", schedule: func(j Job) *Schedule { return At([]int{1, 4, 99}, j) }, want: []int{1, 4}},
 		{name: "when", schedule: func(j Job) *Schedule {
-			return When(func(c int) bool { return c*c > 100 }, j, Times(2))
+			return When(func(c int) bool { return c*c > 100 }, j, WithTimes(2))
 		}, want: []int{11, 12}},
 	}
 	for _, tt := range tests {
@@ -86,7 +86,7 @@ func TestSchedules(t *testing.T) {
 
 func TestTimesResetsPerRun(t *testing.T) {
 	var got []int
-	s := Every(2, recorder(&got), Times(2))
+	s := Every(2, recorder(&got), WithTimes(2))
 	fm := busyMesh(t, 10, New(s))
 
 	kick(t, fm)
@@ -94,7 +94,7 @@ func TestTimesResetsPerRun(t *testing.T) {
 	kick(t, fm)
 	run(t, fm)
 
-	assert.Equal(t, []int{2, 4, 2, 4}, got, "cycle numbers and Times restart with each Run")
+	assert.Equal(t, []int{2, 4, 2, 4}, got, "cycle numbers and WithTimes restart with each Run")
 	assert.Equal(t, 2, s.Fired())
 }
 
@@ -121,7 +121,7 @@ func TestBeforeCycleFeedsSameCycle(t *testing.T) {
 	inject := func(_ context.Context, c *fmesh.CycleContext) error {
 		return c.FMesh.ComponentByName("sink").InputByName("in").PutSignals(signal.New(c.Cycle.Number()))
 	}
-	fm, err := fmesh.New("mesh", fmesh.WithPlugins(New(Every(1, inject, Times(3)))))
+	fm, err := fmesh.New("mesh", fmesh.WithPlugins(New(Every(1, inject, WithTimes(3)))))
 	require.NoError(t, err)
 	require.NoError(t, fm.AddComponents(sink))
 
@@ -137,7 +137,7 @@ func TestAfterCycleSeesActivations(t *testing.T) {
 		activated = append(activated, c.Cycle.HasActivatedComponents())
 		return nil
 	}
-	fm := busyMesh(t, 2, New(Every(1, probe, AfterCycle())))
+	fm := busyMesh(t, 2, New(Every(1, probe, WithAfterCycle())))
 	kick(t, fm)
 	run(t, fm)
 	assert.Equal(t, []bool{true, true, false}, activated)
@@ -149,7 +149,7 @@ func TestPhaseOrder(t *testing.T) {
 		return func(context.Context, *fmesh.CycleContext) error { got = append(got, s); return nil }
 	}
 	fm := busyMesh(t, 1, New(
-		At([]int{1}, note("after"), AfterCycle()),
+		At([]int{1}, note("after"), WithAfterCycle()),
 		At([]int{1}, note("before-1")),
 		At([]int{1}, note("before-2")),
 	))
@@ -180,11 +180,14 @@ func TestInvalidSchedules(t *testing.T) {
 		want     string
 	}{
 		{"zero interval", Every(0, job), "interval must be at least 1"},
-		{"zero offset", Every(2, job, Offset(0)), "offset 0 must be at least 1"},
+		{"zero offset", Every(2, job, WithOffset(0)), "offset 0 must be at least 1"},
 		{"nil job", Every(2, nil), "nil job"},
-		{"negative times", Every(2, job, Times(-1)), "must not be negative"},
+		{"zero times", Every(2, job, WithTimes(0)), "WithTimes(0) must be at least 1"},
+		{"no cycles", At(nil, job), "no cycles"},
+		{"zero offset on at", At([]int{1}, job, WithOffset(0)), "WithOffset applies to Every only"},
+		{"every error joins apply error", Every(0, nil), "nil job"},
 		{"cycle 0", At([]int{0}, job), "cycle 0 must be at least 1"},
-		{"offset on at", At([]int{1}, job, Offset(3)), "Offset applies to Every only"},
+		{"offset on at", At([]int{1}, job, WithOffset(3)), "WithOffset applies to Every only"},
 		{"nil predicate", When(nil, job), "nil predicate"},
 		{"nil schedule", nil, "nil schedule"},
 	}
@@ -195,6 +198,60 @@ func TestInvalidSchedules(t *testing.T) {
 			require.ErrorContains(t, err, tt.want)
 		})
 	}
+}
+
+func TestAfterPhaseSkippedWhenBeforeFails(t *testing.T) {
+	boom := errors.New("boom")
+	var after []int
+	fm := busyMesh(t, 5, New(
+		At([]int{2}, func(context.Context, *fmesh.CycleContext) error { return boom }),
+		Every(1, recorder(&after), WithAfterCycle()),
+	))
+	kick(t, fm)
+	_, err := fm.Run(context.Background())
+	require.ErrorIs(t, err, boom)
+	assert.Equal(t, []int{1}, after)
+}
+
+func TestOneMeshPerCron(t *testing.T) {
+	job := func(context.Context, *fmesh.CycleContext) error { return nil }
+	cr := New(Every(1, job))
+	_, err := fmesh.New("first", fmesh.WithPlugins(cr))
+	require.NoError(t, err)
+
+	_, err = fmesh.New("second", fmesh.WithPlugins(cr))
+	require.ErrorContains(t, err, "already belongs to another mesh")
+
+	shared := Every(1, job)
+	_, err = fmesh.New("third", fmesh.WithPlugins(New(shared)))
+	require.NoError(t, err)
+	_, err = fmesh.New("fourth", fmesh.WithPlugins(New(shared)))
+	require.ErrorContains(t, err, "schedule already belongs to another cron plugin")
+}
+
+// After-cycle signals on a component that activated in the cycle are cleared by
+// the drain: the phase is for observing.
+func TestAfterCycleInjectionIsLost(t *testing.T) {
+	activations := 0
+	worker := mustComponent("worker",
+		component.WithInputs("in"),
+		component.WithActivationFunc(func(context.Context, *component.Component) error {
+			activations++
+			return nil
+		}),
+	)
+	inject := func(_ context.Context, c *fmesh.CycleContext) error {
+		return c.FMesh.ComponentByName("worker").InputByName("in").PutSignals(signal.New("late"))
+	}
+	fm, err := fmesh.New("mesh", fmesh.WithPlugins(New(At([]int{1}, inject, WithAfterCycle()))))
+	require.NoError(t, err)
+	require.NoError(t, fm.AddComponents(worker))
+	require.NoError(t, worker.InputByName("in").PutSignals(signal.New("seed")))
+
+	_, err = fm.Run(context.Background())
+	require.NoError(t, err)
+	assert.Equal(t, 1, activations)
+	assert.False(t, worker.InputByName("in").HasSignals())
 }
 
 func ExampleNew() {
@@ -217,7 +274,7 @@ func ExampleNew() {
 	}
 
 	fm, err := fmesh.New("heartbeat", fmesh.WithPlugins(New(
-		Every(1, beat, Times(3)),
+		Every(1, beat, WithTimes(3)),
 		Every(2, sample),
 	)))
 	if err != nil {
