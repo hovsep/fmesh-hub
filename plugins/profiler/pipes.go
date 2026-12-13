@@ -77,7 +77,7 @@ func (p *Profiler) instrumentPipes(c *component.Component) error {
 			p.registerPipe(out, in)
 		}
 
-		out.SetupHooks(func(hooks *port.Hooks) {
+		if err := out.SetupHooks(func(hooks *port.Hooks) {
 			hooks.OnOutboundPipe(func(_ context.Context, wired *port.OutboundPipeContext) error {
 				p.registerPipe(wired.SourcePort, wired.DestinationPort)
 				return nil
@@ -86,7 +86,9 @@ func (p *Profiler) instrumentPipes(c *component.Component) error {
 				p.recordDelivery(delivered.SourcePort, delivered.DestinationPort, len(delivered.SignalsDelivered))
 				return nil
 			})
-		})
+		}); err != nil {
+			return err
+		}
 	}
 	return nil
 }
@@ -122,8 +124,8 @@ func (p *Profiler) recordDelivery(source, destination *port.Port, n int) {
 
 // pipeEnd labels one end of a pipe.
 func pipeEnd(p *port.Port) string {
-	if parent := p.ParentComponent(); parent != nil {
-		return parent.Name() + "." + p.Name()
+	if c := p.ComponentName(); c != "" {
+		return c + "." + p.Name()
 	}
 	return p.Name()
 }

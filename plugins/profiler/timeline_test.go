@@ -230,7 +230,7 @@ type failCycleAfter int
 func (failCycleAfter) Name() string { return "a-fail-cycle" }
 
 func (n failCycleAfter) Init(fm *fmesh.FMesh) error {
-	fm.SetupHooks(func(h *fmesh.Hooks) {
+	return fm.SetupHooks(func(h *fmesh.Hooks) {
 		h.BeforeCycle(func(_ context.Context, cc *fmesh.CycleContext) error {
 			if cc.Cycle.Number() > int(n) {
 				return errors.New("stop")
@@ -238,7 +238,6 @@ func (n failCycleAfter) Init(fm *fmesh.FMesh) error {
 			return nil
 		})
 	})
-	return nil
 }
 
 // AfterCycle runs even when BeforeCycle failed, so the profiler's AfterCycle can

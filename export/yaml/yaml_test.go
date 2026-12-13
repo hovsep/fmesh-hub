@@ -202,13 +202,13 @@ func TestExporter_ExportCycle(t *testing.T) {
 		// Streaming: export each cycle as it ends, with no history kept.
 		var frames [][]byte
 		live := pricingMesh(t, noop)
-		live.SetupHooks(func(h *fmesh.Hooks) {
+		require.NoError(t, live.SetupHooks(func(h *fmesh.Hooks) {
 			h.AfterCycle(func(_ context.Context, cc *fmesh.CycleContext) error {
 				frame, err := New().ExportCycle(cc.FMesh, cc.Cycle)
 				frames = append(frames, frame)
 				return err
 			})
-		})
+		}))
 		require.NoError(t, live.ComponentByName("src").InputByName("start").PutSignals(signal.New(1)))
 		ri, err := live.Run(t.Context())
 		require.NoError(t, err)

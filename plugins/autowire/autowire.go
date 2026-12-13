@@ -85,7 +85,7 @@ func (a *Autowire) Init(fm *fmesh.FMesh) error {
 		return errors.New("autowire: InputNameFor must be set")
 	}
 
-	fm.SetupHooks(func(hooks *fmesh.Hooks) {
+	return fm.SetupHooks(func(hooks *fmesh.Hooks) {
 		hooks.OnComponentAdded(func(_ context.Context, added *fmesh.ComponentAddedContext) error {
 			arrived := added.Component
 
@@ -105,7 +105,6 @@ func (a *Autowire) Init(fm *fmesh.FMesh) error {
 			return nil
 		})
 	})
-	return nil
 }
 
 // connect pipes every output of source to the matching input of destination.

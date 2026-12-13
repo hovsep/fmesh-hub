@@ -179,12 +179,11 @@ func (p *Profiler) finish(stat *Stat, started *time.Time) {
 // Modes are read once, here: a disabled dimension registers no hooks at all,
 // rather than registering hooks that check whether they should do anything.
 func (p *Profiler) Init(fm *fmesh.FMesh) error {
-	fm.SetupHooks(func(hooks *fmesh.Hooks) {
+	return fm.SetupHooks(func(hooks *fmesh.Hooks) {
 		// First, so the label hook precedes the timing hook on every component
 		// and stays outside the measured window.
 		hooks.OnComponentAdded(func(_ context.Context, added *fmesh.ComponentAddedContext) error {
-			labelGoroutines(added.FMesh.Name(), added.Component)
-			return nil
+			return labelGoroutines(added.FMesh.Name(), added.Component)
 		})
 		if p.modes&ModeTiming != 0 {
 			p.initTiming(hooks)
@@ -198,7 +197,6 @@ func (p *Profiler) Init(fm *fmesh.FMesh) error {
 			})
 		}
 	})
-	return nil
 }
 
 // initTiming registers the wall-clock hooks.
@@ -220,8 +218,7 @@ func (p *Profiler) initTiming(hooks *fmesh.Hooks) {
 		return nil
 	})
 	hooks.OnComponentAdded(func(_ context.Context, added *fmesh.ComponentAddedContext) error {
-		p.instrument(added.Component)
-		return nil
+		return p.instrument(added.Component)
 	})
 }
 
@@ -235,9 +232,9 @@ func (p *Profiler) initTiming(hooks *fmesh.Hooks) {
 //
 // WithLabels merges with whatever the run context already carries, so labels
 // the caller set with pprof.Do survive.
-func labelGoroutines(meshName string, c *component.Component) {
+func labelGoroutines(meshName string, c *component.Component) error {
 	labels := pprof.Labels("fmesh.mesh", meshName, "fmesh.component", c.Name())
-	c.SetupHooks(func(hooks *component.Hooks) {
+	return c.SetupHooks(func(hooks *component.Hooks) {
 		hooks.BeforeActivation(func(ctx context.Context, _ *component.Component) error {
 			pprof.SetGoroutineLabels(pprof.WithLabels(ctx, labels))
 			return nil
@@ -260,8 +257,8 @@ func labelGoroutines(meshName string, c *component.Component) {
 //
 // Do not stamp the start before its lock: that moves the BeforeActivation
 // contention into the window, where it dominates.
-func (p *Profiler) instrument(c *component.Component) {
-	c.SetupHooks(func(hooks *component.Hooks) {
+func (p *Profiler) instrument(c *component.Component) error {
+	return c.SetupHooks(func(hooks *component.Hooks) {
 		hooks.BeforeActivation(func(_ context.Context, this *component.Component) error {
 			p.mu.Lock()
 			defer p.mu.Unlock()

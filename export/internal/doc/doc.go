@@ -152,11 +152,7 @@ func (b *builder) VisitPipe(from, to *port.Port) error {
 }
 
 func endpointOf(p *port.Port) Endpoint {
-	e := Endpoint{Port: p.Name()}
-	if parent := p.ParentComponent(); parent != nil {
-		e.Component = parent.Name()
-	}
-	return e
+	return Endpoint{Component: p.ComponentName(), Port: p.Name()}
 }
 
 // metaOf returns nil for an empty store, so omitempty drops it.

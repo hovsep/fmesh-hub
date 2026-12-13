@@ -60,7 +60,7 @@ To export while the mesh runs, call `ExportCycle` from an `AfterCycle` hook. Thi
 cycle when `fmesh.WithCyclesHistoryLimit` drops old ones from `ri.Cycles`:
 
 ```go
-fm.SetupHooks(func(h *fmesh.Hooks) {
+err := fm.SetupHooks(func(h *fmesh.Hooks) {
     h.AfterCycle(func(ctx context.Context, cc *fmesh.CycleContext) error {
         src, err := e.ExportCycle(cc.FMesh, cc.Cycle)
         if err != nil {
@@ -70,6 +70,9 @@ fm.SetupHooks(func(h *fmesh.Hooks) {
         return nil
     })
 })
+if err != nil {
+    return err
+}
 ```
 
 Default colors: green = OK, gold = no input, red = error, hot pink = panic, orange = hook failed,
