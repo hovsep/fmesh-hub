@@ -12,7 +12,7 @@ import (
 // PluginName is the name the plugin registers under.
 const PluginName = "cron"
 
-// ErrInvalidSchedule is returned by New for a schedule that can never be valid.
+// ErrInvalidSchedule is returned by fmesh.New for a schedule that can never be valid.
 var ErrInvalidSchedule = errors.New("invalid schedule")
 
 // Job is the work a schedule runs. It gets the run context and the current
@@ -64,7 +64,7 @@ type Schedule struct {
 	timesSet  bool
 	phase     phase
 	fired     int
-	owner     *Cron
+	owner     *cron
 	err       error
 }
 
@@ -160,8 +160,8 @@ func (s *Schedule) maybeRun(ctx context.Context, c *fmesh.CycleContext) error {
 	return nil
 }
 
-// Cron is the mesh plugin returned by [New].
-type Cron struct {
+// cron is the mesh plugin [WithSchedules] adds.
+type cron struct {
 	schedules []*Schedule
 	// beforeFailed is the number of the cycle whose before phase failed: fmesh
 	// still runs AfterCycle for it, and the after phase skips it.
@@ -169,36 +169,35 @@ type Cron struct {
 	initialized  bool
 }
 
-// Cron is a mesh plugin: the compiler rejects it anywhere else.
-var _ fmesh.Plugin = (*Cron)(nil)
+// cron is a mesh plugin: the compiler rejects it anywhere else.
+var _ fmesh.Plugin = (*cron)(nil)
 
-// New returns a mesh plugin that runs the given schedules. Cycle numbers start
+// WithSchedules is a mesh option that runs the given schedules. Cycle numbers start
 // at 1 in every Run, and so does each schedule: WithTimes counts per run.
 //
 // Schedules that are due in the same cycle and phase run in the order given
 // here, and the first failing job ends the phase: later jobs of that cycle do
 // not run, nor does the after phase of a cycle whose before phase failed.
 //
-// A Cron and its schedules hold per-run counters, so each belongs to one mesh.
-// Passing one to a second mesh fails that mesh's New.
-func New(schedules ...*Schedule) *Cron {
-	return &Cron{schedules: schedules}
+// A mesh holds one cron plugin, so pass every schedule in one WithSchedules.
+// The option and its schedules hold per-run counters, so each belongs to one
+// mesh: passing one to a second mesh fails that mesh's New.
+func WithSchedules(schedules ...*Schedule) fmesh.Option {
+	return fmesh.WithPlugins(&cron{schedules: schedules})
 }
 
-// Name implements fmesh.Plugin.
-func (*Cron) Name() string { return PluginName }
+func (*cron) Name() string { return PluginName }
 
-// Init implements fmesh.Plugin.
-func (cr *Cron) Init(fm *fmesh.FMesh) error {
+func (cr *cron) Init(fm *fmesh.FMesh) error {
 	if cr.initialized {
-		return fmt.Errorf("%w: this cron plugin already belongs to another mesh", ErrInvalidSchedule)
+		return fmt.Errorf("%w: this WithSchedules option already belongs to another mesh", ErrInvalidSchedule)
 	}
 	for _, s := range cr.schedules {
 		switch {
 		case s == nil:
 			return fmt.Errorf("%w: nil schedule", ErrInvalidSchedule)
 		case s.owner != nil:
-			return fmt.Errorf("%w: %s: schedule already belongs to another cron plugin", ErrInvalidSchedule, s.name)
+			return fmt.Errorf("%w: %s: schedule already belongs to another WithSchedules option", ErrInvalidSchedule, s.name)
 		case s.err != nil:
 			return s.err
 		}
@@ -221,7 +220,7 @@ func (cr *Cron) Init(fm *fmesh.FMesh) error {
 	})
 }
 
-func (cr *Cron) runPhase(p phase) func(context.Context, *fmesh.CycleContext) error {
+func (cr *cron) runPhase(p phase) func(context.Context, *fmesh.CycleContext) error {
 	return func(ctx context.Context, c *fmesh.CycleContext) error {
 		if p == after && cr.beforeFailed == c.Cycle.Number() {
 			return nil

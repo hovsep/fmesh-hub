@@ -1,10 +1,10 @@
 // Package cron runs jobs on a cycle schedule: every N-th cycle of a run, at
 // given cycles, or whenever a predicate on the cycle number holds.
 //
-//	fm, err := fmesh.New("sim", fmesh.WithPlugins(cron.New(
+//	fm, err := fmesh.New("sim", cron.WithSchedules(
 //		cron.Every(10, tick),                                  // cycles 10, 20, 30 ...
 //		cron.Every(5, sample, cron.WithOffset(2), cron.WithTimes(3)), // cycles 2, 7, 12
-//	)))
+//	))
 //
 // A job runs between cycles, in a BeforeCycle hook by default, so signals it
 // puts on input ports activate their components in that same cycle. With

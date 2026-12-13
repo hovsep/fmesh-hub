@@ -10,13 +10,16 @@ schedules per mesh:
 ```go
 import "github.com/hovsep/fmesh-hub/plugins/cron"
 
-fm, err := fmesh.New("sim", fmesh.WithPlugins(cron.New(
+fm, err := fmesh.New("sim", cron.WithSchedules(
     cron.Every(10, tick),                                  // cycles 10, 20, 30 ...
     cron.Every(5, sample, cron.WithOffset(2), cron.WithTimes(3)), // cycles 2, 7, 12
     cron.At([]int{1, 100}, snapshot),                      // cycles 1 and 100
     cron.When(func(c int) bool { return c%7 == 0 }, check),
-)))
+))
 ```
+
+`cron.WithSchedules` is a mesh option that adds the `cron` plugin. A mesh holds one, so pass every
+schedule in one call; a second `WithSchedules` on the same mesh fails `fmesh.New`.
 
 A job is `func(ctx context.Context, c *fmesh.CycleContext) error`. It may do anything a cycle
 hook may: put signals on ports, read state, record metrics, return an error to stop the run.
@@ -44,7 +47,7 @@ Options for any schedule:
   signal put there is lost, and on the final idle cycle it stays behind as the next run's seed.
 - **Cycle numbers restart with every `Run`**, and so does `WithTimes`: a schedule follows the run,
   not the mesh's lifetime.
-- **Order.** Schedules due in the same cycle and phase run in the order given to `New`.
+- **Order.** Schedules due in the same cycle and phase run in the order given to `WithSchedules`.
 - **Errors.** A failing job fails the cycle like any failing cycle hook: the run stops and returns
   the error, wrapped with the schedule and the cycle (`cron every 10, cycle 20: ...`). The first
   failing job ends its phase: later jobs of that cycle do not run, and neither do the after-cycle
@@ -57,8 +60,8 @@ Options for any schedule:
 - **Invalid schedules fail `fmesh.New`**: interval or offset below 1, `WithOffset` on `At` or
   `When`, an empty or non-positive cycle list, a nil job or predicate, `WithTimes` below 1. All
   wrap `cron.ErrInvalidSchedule`.
-- A `Cron` and its schedules hold per-run counters (`Fired()`), so each belongs to one mesh.
-  Passing one to a second mesh fails that mesh's `New`.
+- A `WithSchedules` option and its schedules hold per-run counters (`Fired()`), so each belongs
+  to one mesh. Passing one to a second mesh fails that mesh's `New`.
 
 ## Install
 
