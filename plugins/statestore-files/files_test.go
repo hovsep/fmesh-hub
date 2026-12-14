@@ -15,7 +15,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/hovsep/fmesh-hub/stores/files"
+	files "github.com/hovsep/fmesh-hub/plugins/statestore-files"
 )
 
 func TestConformance(t *testing.T) {
@@ -35,18 +35,18 @@ func increment(_ context.Context, this *component.Component) error {
 	return nil
 }
 
-// runCounter builds a fresh mesh on store, as a restarted process would, and
-// runs one activation of its counter.
-func runCounter(t *testing.T, store statestore.Store, opts ...component.StateOption) *component.Component {
+// runCounter builds a fresh mesh with a counter whose store comes from
+// storeOpts, as a restarted process would, and runs one activation of it.
+func runCounter(t *testing.T, storeOpts ...component.Option) *component.Component {
 	t.Helper()
 	fm, err := fmesh.New("mesh")
 	require.NoError(t, err)
-	c, err := component.New("counter",
+	opts := append([]component.Option{
 		component.WithInputs("in"),
-		component.WithStateStore(store, opts...),
 		component.WithInitialState(func(s component.State) { s.Set("count", 0) }),
 		component.WithActivationFunc(increment),
-	)
+	}, storeOpts...)
+	c, err := component.New("counter", opts...)
 	require.NoError(t, err)
 	require.NoError(t, fm.AddComponents(c))
 	require.NoError(t, c.InputByName("in").PutPayloads("tick"))
@@ -58,9 +58,10 @@ func runCounter(t *testing.T, store statestore.Store, opts ...component.StateOpt
 func TestStateSurvivesRestarts(t *testing.T) {
 	dir := t.TempDir()
 	for want := 1; want <= 3; want++ {
-		store, err := files.New(dir)
-		require.NoError(t, err)
-		assert.Equal(t, want, runCounter(t, store).State().Get("count"))
+		c := runCounter(t, files.WithStore(dir))
+		assert.Equal(t, want, c.State().Get("count"))
+		assert.True(t, c.HasPlugin(files.PluginName))
+		assert.True(t, c.HasStateStore())
 	}
 
 	entries, err := os.ReadDir(dir)
@@ -73,7 +74,7 @@ func TestJSONCodecIsReadable(t *testing.T) {
 	dir := t.TempDir()
 	store, err := files.New(dir)
 	require.NoError(t, err)
-	runCounter(t, store, component.WithStateCodec(statestore.JSON()))
+	runCounter(t, component.WithStateStore(store, component.WithStateCodec(statestore.JSON())))
 
 	// The JSON codec turns ints into float64, so a second run would fail
 	// GetTyped[int]: read the file instead.
@@ -136,6 +137,41 @@ func TestNewCreatesTheDirectory(t *testing.T) {
 	assert.True(t, info.IsDir())
 }
 
+func TestWithStorePassesStateOptions(t *testing.T) {
+	dir := t.TempDir()
+	c := runCounter(t, files.WithStore(dir,
+		component.WithStateCodec(statestore.JSON()),
+		component.WithStateScopePrefix("app:"),
+	))
+	assert.Equal(t, "app:mesh/counter", c.StateScope())
+
+	store, err := files.New(dir)
+	require.NoError(t, err)
+	stored, err := store.Load(context.Background(), "app:mesh/counter")
+	require.NoError(t, err)
+	assert.Equal(t, "1", string(stored["count"]), "the JSON codec was used")
+}
+
+func TestWithStoreFailsOnABadDirectory(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "file")
+	require.NoError(t, os.WriteFile(file, nil, 0o600))
+	_, err := component.New("counter", files.WithStore(filepath.Join(file, "state")))
+	require.ErrorContains(t, err, "create state dir")
+}
+
+func TestWithStoreOncePerComponent(t *testing.T) {
+	_, err := component.New("counter", files.WithStore(t.TempDir()), files.WithStore(t.TempDir()))
+	require.ErrorContains(t, err, "already registered")
+}
+
+func TestWithStoreReplacesAnOptionStore(t *testing.T) {
+	dir := t.TempDir()
+	runCounter(t, component.WithStateStore(statestore.NewMemory()), files.WithStore(dir))
+	entries, err := os.ReadDir(dir)
+	require.NoError(t, err)
+	assert.Len(t, entries, 1, "the state went to the files")
+}
+
 // A counter that keeps counting across restarts: every process builds a new
 // mesh on the same directory.
 func Example() {
@@ -147,11 +183,6 @@ func Example() {
 	defer func() { _ = os.RemoveAll(dir) }()
 
 	for restart := range 3 {
-		store, err := files.New(dir)
-		if err != nil {
-			fmt.Println(err)
-			return
-		}
 		fm, err := fmesh.New("app")
 		if err != nil {
 			fmt.Println(err)
@@ -159,7 +190,7 @@ func Example() {
 		}
 		c, err := component.New("counter",
 			component.WithInputs("in"),
-			component.WithStateStore(store),
+			files.WithStore(dir),
 			component.WithInitialState(func(s component.State) { s.Set("count", 0) }),
 			component.WithActivationFunc(increment),
 		)

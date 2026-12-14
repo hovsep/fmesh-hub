@@ -11,8 +11,8 @@ use (
 	./plugins/cron
 	./plugins/feed
 	./plugins/profiler
+	./plugins/statestore-files
 	./plugins/typecheck
-	./stores/files
 	./tools/debugger
 	./tools/expr2mesh
 )

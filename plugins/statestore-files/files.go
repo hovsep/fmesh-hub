@@ -1,8 +1,13 @@
-// Package files is an fmesh state store that keeps component State in files:
-// one JSON file per scope in a directory, written atomically.
+// Package files keeps component State in files: one JSON file per scope in a
+// directory, written atomically.
 //
-//	store, err := files.New("/var/lib/myapp/state")
-//	c, err := component.New("counter", component.WithStateStore(store), ...)
+// [WithStore] is a component option that adds a component plugin, which sets
+// the store on its component:
+//
+//	c, err := component.New("counter", files.WithStore("/var/lib/myapp/state"), ...)
+//
+// [New] returns the statestore.Store behind it, for code that wants the store
+// value itself.
 package files
 
 import (

@@ -1,4 +1,4 @@
-module github.com/hovsep/fmesh-hub/stores/files
+module github.com/hovsep/fmesh-hub/plugins/statestore-files
 
 go 1.27
 
