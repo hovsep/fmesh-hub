@@ -39,7 +39,7 @@ func defaultColors() map[component.ActivationResultCode]string {
 	return map[component.ActivationResultCode]string{
 		component.ActivationCodeOK:                    "#38d996",
 		component.ActivationCodeNoInput:               "#8795a8",
-		component.ActivationCodeFailed:         "#ff5d68",
+		component.ActivationCodeFailed:                "#ff5d68",
 		component.ActivationCodePanicked:              "#ff5dba",
 		component.ActivationCodeWaitingForInputsClear: "#5baaff",
 		component.ActivationCodeWaitingForInputsKeep:  "#b48cff",

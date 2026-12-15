@@ -85,7 +85,7 @@ func defaultStyle() *style {
 		resultAttrs: map[fmeshcomponent.ActivationResultCode]attributesMap{
 			fmeshcomponent.ActivationCodeOK:                    {attrColor: "green"},
 			fmeshcomponent.ActivationCodeNoInput:               {attrColor: "yellow"},
-			fmeshcomponent.ActivationCodeFailed:         {attrColor: "red"},
+			fmeshcomponent.ActivationCodeFailed:                {attrColor: "red"},
 			fmeshcomponent.ActivationCodePanicked:              {attrColor: "pink"},
 			fmeshcomponent.ActivationCodeWaitingForInputsClear: {attrColor: "blue"},
 			fmeshcomponent.ActivationCodeWaitingForInputsKeep:  {attrColor: "purple"},
