@@ -205,7 +205,6 @@ var statCodes = []fmeshcomponent.ActivationResultCode{
 	fmeshcomponent.ActivationCodeReturnedError,
 	fmeshcomponent.ActivationCodePanicked,
 	fmeshcomponent.ActivationCodeHookFailed,
-	fmeshcomponent.ActivationCodeStateFailed,
 	fmeshcomponent.ActivationCodeWaitingForInputsClear,
 	fmeshcomponent.ActivationCodeWaitingForInputsKeep,
 }

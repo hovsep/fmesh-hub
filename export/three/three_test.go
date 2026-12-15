@@ -282,7 +282,7 @@ func TestExporter_RejectsNilMesh(t *testing.T) {
 // Every code a component can end a cycle with has a color.
 func TestDefaultColors_EveryCode(t *testing.T) {
 	colors := defaultColors()
-	for code := component.ActivationCodeOK; code <= component.ActivationCodeStateFailed; code++ { // StateFailed is the last code: move the bound when fmesh adds one
+	for code := component.ActivationCodeOK; code <= component.ActivationCodeHookFailed; code++ { // HookFailed is the last code: move the bound when fmesh adds one
 		assert.NotEmpty(t, colors[code], code.String())
 	}
 }
