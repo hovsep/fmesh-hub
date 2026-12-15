@@ -11,6 +11,7 @@ use (
 	./plugins/cron
 	./plugins/feed
 	./plugins/profiler
+	./plugins/statestore
 	./plugins/statestore-files
 	./plugins/typecheck
 	./tools/debugger

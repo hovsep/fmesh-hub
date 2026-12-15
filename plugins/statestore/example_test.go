@@ -1,0 +1,43 @@
+package statestore_test
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/hovsep/fmesh"
+	"github.com/hovsep/fmesh-hub/plugins/statestore"
+	"github.com/hovsep/fmesh/component"
+)
+
+// A counter whose State outlives its mesh: every new mesh on the same store
+// continues counting.
+func Example() {
+	store := statestore.NewMemory()
+	for range 3 {
+		fm, _ := fmesh.New("app")
+		c, _ := component.New("counter",
+			component.WithInputs("in"),
+			statestore.WithStore(store),
+			component.WithInitialState(func(s component.State) { s.Set("n", 0) }),
+			component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
+				n, err := this.State().GetTyped[int]("n")
+				if err != nil {
+					return err
+				}
+				this.State().Set("n", n+1)
+				return nil
+			}),
+		)
+		_ = fm.AddComponents(c)
+		_ = c.InputByName("in").PutPayloads("tick")
+		if _, err := fm.Run(context.Background()); err != nil {
+			fmt.Println(err)
+			return
+		}
+		fmt.Println(c.State().Get("n"))
+	}
+	// Output:
+	// 1
+	// 2
+	// 3
+}
