@@ -28,7 +28,6 @@ func defaultColors() map[component.ActivationResultCode]string {
 		component.ActivationCodeHookFailed:            "orange",
 		component.ActivationCodeWaitingForInputsClear: "blue",
 		component.ActivationCodeWaitingForInputsKeep:  "purple",
-		component.ActivationCodeStateFailed:           "brown",
 	}
 }
 

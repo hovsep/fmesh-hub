@@ -227,7 +227,7 @@ func TestExporter_RejectsNilMesh(t *testing.T) {
 // Every code a component can end a cycle with has a color and a legend row.
 func TestDefaultStyle_EveryCode(t *testing.T) {
 	attrs := defaultStyle().resultAttrs
-	for code := component.ActivationCodeOK; code <= component.ActivationCodeStateFailed; code++ { // StateFailed is the last code: move the bound when fmesh adds one
+	for code := component.ActivationCodeOK; code <= component.ActivationCodeHookFailed; code++ { // HookFailed is the last code: move the bound when fmesh adds one
 		assert.NotEmpty(t, attrs[code][attrColor], code.String())
 		assert.Contains(t, statCodes, code, code.String())
 	}
