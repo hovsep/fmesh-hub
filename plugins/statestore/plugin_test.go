@@ -174,7 +174,7 @@ func TestStateStore_ResetStateUndoneByARollback(t *testing.T) {
 	activate(t, c, "ok")
 
 	c.ResetState()
-	assert.Equal(t, component.ActivationCodeReturnedError, activate(t, c, "fail").Code())
+	assert.Equal(t, component.ActivationCodeFailed, activate(t, c, "fail").Code())
 	assert.Equal(t, 2, c.State().Get("n"), "a rollback drops the reset like any change since the last commit")
 	activate(t, c, "ok")
 	assert.Equal(t, map[string]any{"n": 3}, stored(t, store, "/tally"))
@@ -225,7 +225,7 @@ func TestStateStore_HookFailureAfterTheCommit(t *testing.T) {
 		h.AfterActivation(func(context.Context, *component.ActivationContext) error { return errors.New("hook") })
 	}))
 	res := activate(t, c, "ok")
-	assert.Equal(t, component.ActivationCodeHookFailed, res.Code())
+	assert.Equal(t, component.ActivationCodeFailed, res.Code())
 	assert.Equal(t, 1, c.State().Get("count"))
 	assert.Equal(t, map[string]any{"count": 1}, stored(t, store, "/counter"),
 		"the commit sees the activation's own result, not a sibling hook's failure")
@@ -251,7 +251,7 @@ func TestStateStore_LoadFailure(t *testing.T) {
 		component.WithActivationFunc(func(_ context.Context, this *component.Component) error { ran = true; return nil }))
 
 	res := activate(t, c, "x")
-	assert.Equal(t, component.ActivationCodeHookFailed, res.Code())
+	assert.Equal(t, component.ActivationCodeFailed, res.Code())
 	assert.True(t, res.IsError())
 	require.ErrorIs(t, res.Err(), statestore.ErrStateStore)
 	require.ErrorContains(t, res.Err(), "load /c: store down")
@@ -270,7 +270,7 @@ func TestStateStore_DecodeFailureLeavesStateUntouched(t *testing.T) {
 		component.WithInitialState(func(s component.State) { s.Set("a", 1) }),
 		component.WithActivationFunc(func(context.Context, *component.Component) error { return nil }))
 	res := activate(t, c, "x")
-	assert.Equal(t, component.ActivationCodeHookFailed, res.Code())
+	assert.Equal(t, component.ActivationCodeFailed, res.Code())
 	require.ErrorContains(t, res.Err(), `decode key "a" of /c`)
 	assert.Equal(t, 1, c.State().Get("a"))
 }
@@ -282,7 +282,7 @@ func TestStateStore_SaveFailureRollsBack(t *testing.T) {
 
 	store.saveErr = errors.New("disk full")
 	res := activate(t, c, "ok")
-	assert.Equal(t, component.ActivationCodeHookFailed, res.Code())
+	assert.Equal(t, component.ActivationCodeFailed, res.Code())
 	require.ErrorContains(t, res.Err(), "save /counter: disk full")
 	assert.Equal(t, 1, c.State().Get("count"), "memory never runs ahead of the store")
 }
@@ -295,7 +295,7 @@ func TestStateStore_EncodeFailure(t *testing.T) {
 			return nil
 		}))
 	res := activate(t, c, "x")
-	assert.Equal(t, component.ActivationCodeHookFailed, res.Code())
+	assert.Equal(t, component.ActivationCodeFailed, res.Code())
 	require.ErrorContains(t, res.Err(), `encode key "fn" of /c`)
 	assert.False(t, c.State().Has("fn"), "rolled back")
 }

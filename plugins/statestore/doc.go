@@ -22,8 +22,8 @@
 //   - rolls State back to the last commit after any other activation, and when
 //     a save fails, so memory never runs ahead of the store.
 //
-// A store failure fails the hook: the result is ActivationCodeHookFailed and
-// its error wraps [ErrStateStore]. A panic in the store or the codec is a hook
+// A store failure fails the hook: the result is ActivationCodeFailed and
+// its *component.HookError wraps [ErrStateStore]. A panic in the store or the codec is a hook
 // panic (ActivationCodePanicked). A failed load skips the activation function.
 // WithRetry needs nothing from the plugin: fmesh resets State between attempts
 // with a shallow copy.
