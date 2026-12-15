@@ -212,3 +212,22 @@ func Example() {
 	// process 1 count 2
 	// process 2 count 3
 }
+
+// A scope file that cannot be read is an error for Load, and Save does not
+// write over what it could not read.
+func TestUnreadableScopeFile(t *testing.T) {
+	dir := t.TempDir()
+	store, err := files.New(dir)
+	require.NoError(t, err)
+	require.NoError(t, os.Mkdir(filepath.Join(dir, "s.json"), 0o750)) // a directory where the file goes
+	ctx := context.Background()
+
+	_, err = store.Load(ctx, "s")
+	require.Error(t, err)
+
+	err = store.Save(ctx, "s", map[string][]byte{"k": []byte("v")}, nil)
+	require.Error(t, err)
+	info, statErr := os.Stat(filepath.Join(dir, "s.json"))
+	require.NoError(t, statErr)
+	assert.True(t, info.IsDir(), "Save left the unreadable entry alone")
+}
