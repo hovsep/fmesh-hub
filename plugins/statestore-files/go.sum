@@ -1,5 +1,7 @@
-github.com/hovsep/fmesh v1.18.1-0.20261213210438-91cbfef56458 h1:vfxyvsH6AMX1xm6i1aFpLNH6H4W2SFPApsA/EEUVR+U=
-github.com/hovsep/fmesh v1.18.1-0.20261213210438-91cbfef56458/go.mod h1:IeonBF8hlLAk0N/ksL1sAyNw3DvkJrWoBsexvcqA6xI=
+github.com/hovsep/fmesh v1.18.1-0.20261215092934-9a2b9249ae40 h1:nD7R+e8ilLBZfTX7VJSb94iD8lQFXzyFE0GFZC+I7Dg=
+github.com/hovsep/fmesh v1.18.1-0.20261215092934-9a2b9249ae40/go.mod h1:IeonBF8hlLAk0N/ksL1sAyNw3DvkJrWoBsexvcqA6xI=
+github.com/hovsep/fmesh-hub/plugins/statestore v0.0.0-20261215093503-3896d2bb3d8a h1:B91dGncVUu6FhaWId5amncQBQkr+a5XSz+Dt+Zb8rDc=
+github.com/hovsep/fmesh-hub/plugins/statestore v0.0.0-20261215093503-3896d2bb3d8a/go.mod h1:MPckM2z7bOfEeHMrOWsQ1iaYe4ljgHdNgdkgNAgy4j4=
 github.com/stretchr/testify v1.12.1 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWDWE=
 github.com/stretchr/testify v1.12.1/go.mod h1:MDEgiDPPsNp5cuIrHPPCyornHKgEVbtFUmoNlxoYthg=
 go.yaml.in/yaml/v3 v3.0.5 h1:N6y/pJk8buWs9NY5ERU2HSMfm+IuD/OtfdAnq6kESPw=

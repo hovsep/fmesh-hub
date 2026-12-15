@@ -1,13 +1,13 @@
 // Package files keeps component State in files: one JSON file per scope in a
 // directory, written atomically.
 //
-// [WithStore] is a component option that adds a component plugin, which sets
-// the store on its component:
+// [WithStore] is a component option: the statestore plugin
+// (github.com/hovsep/fmesh-hub/plugins/statestore) over a file store:
 //
 //	c, err := component.New("counter", files.WithStore("/var/lib/myapp/state"), ...)
 //
 // [New] returns the statestore.Store behind it, for code that wants the store
-// value itself.
+// value itself: statestore.WithStore(store), or a test.
 package files
 
 import (
@@ -23,7 +23,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/hovsep/fmesh/statestore"
+	"github.com/hovsep/fmesh-hub/plugins/statestore"
 )
 
 // Store is a statestore.Store that keeps one JSON file per scope in a
