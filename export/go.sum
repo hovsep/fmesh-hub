@@ -1,7 +1,7 @@
 github.com/emicklei/dot v1.11.0 h1:zsrhCuFHAJge/aZIC4N4LdHy5tqYu4tWEaUzIwdYj4Y=
 github.com/emicklei/dot v1.11.0/go.mod h1:DeV7GvQtIw4h2u73RKBkkFdvVAz0D9fzeJrgPW6gy/s=
-github.com/hovsep/fmesh v1.18.1-0.20261213210438-91cbfef56458 h1:vfxyvsH6AMX1xm6i1aFpLNH6H4W2SFPApsA/EEUVR+U=
-github.com/hovsep/fmesh v1.18.1-0.20261213210438-91cbfef56458/go.mod h1:IeonBF8hlLAk0N/ksL1sAyNw3DvkJrWoBsexvcqA6xI=
+github.com/hovsep/fmesh v1.18.1-0.20261215104755-642e683a7a61 h1:cUzlKkV0osBPIsPnKXzkh3khldu1C5qI7LyP/wlj+cE=
+github.com/hovsep/fmesh v1.18.1-0.20261215104755-642e683a7a61/go.mod h1:IeonBF8hlLAk0N/ksL1sAyNw3DvkJrWoBsexvcqA6xI=
 github.com/stretchr/testify v1.12.1 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWDWE=
 github.com/stretchr/testify v1.12.1/go.mod h1:MDEgiDPPsNp5cuIrHPPCyornHKgEVbtFUmoNlxoYthg=
 go.yaml.in/yaml/v3 v3.0.6 h1:zcDfvjXEqTQmpjniUBLc91xYJMB2c4QOFxEF/LCEckM=
