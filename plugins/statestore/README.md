@@ -40,8 +40,8 @@ through the component's activation hooks:
   failed save: `State` goes back to the last committed values. Keys the activation did not change
   keep their Go values; changed keys are decoded again, so with `statestore.JSON()` a changed
   `int` comes back as `float64`.
-- A failed load, save, encode or decode fails the hook: the result is `ActivationCodeHookFailed`
-  with an error wrapping `statestore.ErrStateStore`. A panic in the store or the codec is a hook
+- A failed load, save, encode or decode fails the hook: the result is `ActivationCodeFailed`
+  with a `*component.HookError` wrapping `statestore.ErrStateStore`. A panic in the store or the codec is a hook
   panic: `ActivationCodePanicked`, a `*component.PanicError`, handled as a panic by the error
   handling strategy. A failed load
   skips the activation function.

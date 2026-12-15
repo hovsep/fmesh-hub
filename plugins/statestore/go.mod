@@ -3,7 +3,7 @@ module github.com/hovsep/fmesh-hub/plugins/statestore
 go 1.27
 
 require (
-	github.com/hovsep/fmesh v1.18.1-0.20261215103055-52c9a98f6917
+	github.com/hovsep/fmesh v1.18.1-0.20261215110638-b174319f3e5a
 	github.com/stretchr/testify v1.12.1
 )
 
