@@ -11,6 +11,7 @@ import (
 	"github.com/hovsep/fmesh-hub/export"
 	"github.com/hovsep/fmesh/component"
 	"github.com/hovsep/fmesh/cycle"
+	"github.com/hovsep/fmesh/port"
 	"github.com/hovsep/fmesh/signal"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -269,4 +270,19 @@ func TestDefaultColors_EveryCode(t *testing.T) {
 	for code := component.ActivationCodeOK; code <= component.ActivationCodeWaitingForInputsKeep; code++ { // WaitingForInputsKeep is the last code: move the bound when fmesh adds one
 		assert.NotEmpty(t, colors[code], code.String())
 	}
+}
+
+// A pipe to a port of a component that is not in the mesh has nothing to point
+// at, so the export fails instead of drawing half a pipe.
+func TestExporter_RejectsPipeOutOfMesh(t *testing.T) {
+	fm := mustNewFMesh(t, "fm")
+	c := mustNewComponent(t, "c", component.WithOutputs("out"),
+		component.WithActivationFunc(func(context.Context, *component.Component) error { return nil }))
+	require.NoError(t, fm.AddComponents(c))
+	stray, err := port.NewInput("stray")
+	require.NoError(t, err)
+	require.NoError(t, c.OutputByName("out").PipeTo(stray))
+
+	_, err = New().Export(fm)
+	require.ErrorContains(t, err, `pipe destination port "stray" is not in the mesh`)
 }
