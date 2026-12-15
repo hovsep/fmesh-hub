@@ -58,6 +58,8 @@ changing them in place.
 | `statestore.WithCodec(c)` | `statestore.Gob()` | how values become bytes |
 | `statestore.WithScopePrefix(p)` | none | put `p` in front of the scope, for meshes or processes sharing one store |
 
+A nil store or codec fails `component.New` with `statestore.ErrInvalidOption`.
+
 The scope is `prefix + mesh name + "/" + component name`. `Gob()` keeps Go types exactly but needs
 `gob.Register` for every non-basic type (even `map[string]int`), turns a `*T` into a `T`, and
 cannot store funcs or channels. `JSON()` is readable by other systems but brings every number back
