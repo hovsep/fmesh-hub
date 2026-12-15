@@ -372,7 +372,7 @@ func TestFailedActivationShows(t *testing.T) {
 	d.Step()
 	s := waitPaused(t, d)
 	require.Len(t, s.LastCycle, 1)
-	assert.Equal(t, "Finished with error", s.LastCycle[0].Code)
+	assert.Equal(t, "Failed", s.LastCycle[0].Code)
 	assert.Contains(t, s.LastCycle[0].Error, "test")
 	d.Continue()
 	require.NoError(t, (<-done).err)

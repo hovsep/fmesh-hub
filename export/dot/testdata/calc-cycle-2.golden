@@ -30,15 +30,11 @@ digraph  {
 				</tr>
 				
 				<tr>
-					<td>Finished with error:</td><td>0</td>
+					<td>Failed:</td><td>0</td>
 				</tr>
 				
 				<tr>
 					<td>Finished with panic:</td><td>0</td>
-				</tr>
-				
-				<tr>
-					<td>Hook failed:</td><td>0</td>
 				</tr>
 				
 				<tr>

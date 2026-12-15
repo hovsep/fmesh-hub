@@ -85,7 +85,7 @@ if err != nil {
 
 Each legend counts the components in every activation state (OK, No input, error, panic, hook
 failed, state store failed, waiting). Colors: green = OK, yellow = no input, red = error,
-pink = panic, orange = hook failed, brown = state store failed, blue / purple = waiting
+pink = panic, blue / purple = waiting
 (dropping / keeping inputs).
 
 Make an animation (needs ImageMagick):

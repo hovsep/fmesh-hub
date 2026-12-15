@@ -202,9 +202,8 @@ type statEntry struct {
 var statCodes = []fmeshcomponent.ActivationResultCode{
 	fmeshcomponent.ActivationCodeOK,
 	fmeshcomponent.ActivationCodeNoInput,
-	fmeshcomponent.ActivationCodeReturnedError,
+	fmeshcomponent.ActivationCodeFailed,
 	fmeshcomponent.ActivationCodePanicked,
-	fmeshcomponent.ActivationCodeHookFailed,
 	fmeshcomponent.ActivationCodeWaitingForInputsClear,
 	fmeshcomponent.ActivationCodeWaitingForInputsKeep,
 }

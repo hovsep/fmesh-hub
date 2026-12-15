@@ -77,8 +77,8 @@ if err != nil {
 
 - The title shows the cycle number.
 - A component with no activation result in a cycle counts as "no input".
-- Default colors: green = OK, gold = no input, red = error, hot pink = panic, orange = hook
-  failed, brown = state store failed, blue / purple = waiting (dropping / keeping inputs).
+- Default colors: green = OK, gold = no input, red = error, hot pink = panic, blue / purple
+  = waiting (dropping / keeping inputs).
 - Change one color with `WithResultColor`. The others keep their defaults.
 
 ## Options

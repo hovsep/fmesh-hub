@@ -78,7 +78,7 @@ per component, in name order:
 ```yaml
 results:
   - component: dst
-    code: Finished with error
+    code: Failed
     activated: true
     errors:
       - 'component returned an error: boom'

@@ -128,7 +128,7 @@ func TestExporter_ExportCycle(t *testing.T) {
 
 		require.Len(t, doc.Results, 2)
 		dst := doc.Results[0]
-		assert.Equal(t, component.ActivationCodeReturnedError.String(), dst.Code)
+		assert.Equal(t, component.ActivationCodeFailed.String(), dst.Code)
 		assert.True(t, dst.Activated)
 		require.Len(t, dst.Errors, 1)
 		assert.Contains(t, dst.Errors[0], "boom")
