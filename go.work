@@ -9,6 +9,7 @@ use (
 	./export
 	./plugins/autowire
 	./plugins/cron
+	./plugins/feed
 	./plugins/profiler
 	./plugins/typecheck
 	./stores/files

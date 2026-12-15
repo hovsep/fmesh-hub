@@ -52,8 +52,8 @@ every snapshot is consistent and the UI never races with an activation.
   `BeforeCycle` hook registered after the debugger's can change signals after the snapshot.
 - A component waiting for more inputs while keeping its inputs activates every cycle, so a
   breakpoint on it hits at every boundary.
-- With `fmesh.WithInbox`, a mesh waiting on its inbox runs no cycles, so a `Pause` takes effect
-  only when the next message arrives.
+- A [`feed`](../../plugins/feed) is attached in `fmesh.New`, before the debugger, so the signals it
+  delivers are on their ports in the snapshot of that boundary.
 
 The same controls are methods, for tests and other front-ends: `Step`, `Continue`, `Pause`,
 `Break`, `Clear`, `Breakpoints`, `Mode`, `Snapshot`, `WaitPaused`. `Handler` serves the UI and a
