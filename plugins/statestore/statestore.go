@@ -38,14 +38,17 @@ func WithScopePrefix(prefix string) Option {
 
 // WithStore is a component option that keeps the component's State in store.
 // It adds the component plugin [PluginName], so a component holds one store.
-// Every value in State must be encodable by the codec. See the package
-// documentation for when State is loaded, committed and rolled back.
+// Every value in State must be encodable by the codec. The option can be
+// reused: each component gets its own plugin. See the package documentation
+// for when State is loaded, committed and rolled back.
 func WithStore(store Store, opts ...Option) component.Option {
-	p := &plugin{store: store, codec: Gob()}
-	for _, opt := range opts {
-		opt(p)
+	return func(c *component.Component) error {
+		p := &plugin{store: store, codec: Gob()}
+		for _, opt := range opts {
+			opt(p)
+		}
+		return component.WithPlugins(p)(c)
 	}
-	return component.WithPlugins(p)
 }
 
 // plugin is the write-back between State and a store. One per component: it
