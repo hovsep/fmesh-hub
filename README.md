@@ -21,7 +21,7 @@ Every extension in the hub:
 
 | Directory | What | Example |
 |---|---|---|
-| `export/` | Mesh exporters: DOT, Mermaid, D2, PlantUML, JSON, YAML | [`export`](export) |
+| `export/` | Mesh exporters: DOT, Mermaid, D2, PlantUML, JSON, YAML, 3D HTML | [`export`](export) |
 | `plugins/<name>/` | Mesh and port plugins | [`plugins/profiler`](plugins/profiler), [`plugins/autowire`](plugins/autowire), [`plugins/cron`](plugins/cron), [`plugins/typecheck`](plugins/typecheck) |
 | `stores/<name>/` | State stores for `component.WithStateStore` | [`stores/files`](stores/files) |
 | `components/<name>/` | Reusable components | none yet |
