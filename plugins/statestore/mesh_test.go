@@ -140,3 +140,31 @@ func (downStore) Load(context.Context, string) (map[string][]byte, error) {
 func (downStore) Save(context.Context, string, map[string][]byte, []string) error {
 	return assert.AnError
 }
+
+func TestStateStore_OneOptionManyComponents(t *testing.T) {
+	store := statestore.NewMemory()
+	withStore := statestore.WithStore(store)
+	fm := mustMesh(t, "app")
+	for _, name := range []string{"a", "b"} {
+		c, err := component.New(name,
+			component.WithInputs("in"),
+			withStore,
+			component.WithActivationFunc(func(_ context.Context, this *component.Component) error {
+				this.State().Set("name", this.Name())
+				return nil
+			}))
+		require.NoError(t, err)
+		require.NoError(t, fm.AddComponents(c))
+		require.NoError(t, c.InputByName("in").PutPayloads(1))
+	}
+	_, err := fm.Run(context.Background())
+	require.NoError(t, err)
+	assert.Equal(t, []string{"app/a", "app/b"}, store.Scopes(), "each component has its own plugin")
+	for _, name := range []string{"a", "b"} {
+		raw, err := store.Load(context.Background(), "app/"+name)
+		require.NoError(t, err)
+		v, err := statestore.Gob().Unmarshal(raw["name"])
+		require.NoError(t, err)
+		assert.Equal(t, name, v)
+	}
+}

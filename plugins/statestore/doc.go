@@ -22,9 +22,11 @@
 //   - rolls State back to the last commit after any other activation, and when
 //     a save fails, so memory never runs ahead of the store.
 //
-// A store failure fails the hook: the result is ActivationCodeHookFailed (or
-// ActivationCodePanicked when the store or codec panicked) and its error wraps
-// [ErrStateStore]. A failed load skips the activation function.
+// A store failure fails the hook: the result is ActivationCodeHookFailed and
+// its error wraps [ErrStateStore]. A panic in the store or the codec is a hook
+// panic (ActivationCodePanicked). A failed load skips the activation function.
+// WithRetry needs nothing from the plugin: fmesh resets State between attempts
+// with a shallow copy.
 //
 // The scope is the prefix ([WithScopePrefix]) + mesh name + "/" + component
 // name. A [Store] holds the bytes, a [Codec] turns values into bytes and back:
@@ -39,8 +41,9 @@
 //     commit, so their State changes wait for the next commit.
 //   - A failing AfterActivation hook does not roll State back: the commit sees
 //     the activation's own result.
-//   - ResetState before the component's first activation in a process is
-//     undone by the load. To wipe a scope, delete its keys in the store.
+//   - ResetState before a load is undone by it: before the first activation in
+//     a process and after a move to another mesh. To wipe a scope, delete its
+//     keys in the store.
 //
 // The store is for continuous per-component persistence, not crash recovery:
 // signals on ports are still only in memory.

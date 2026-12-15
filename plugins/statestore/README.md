@@ -41,11 +41,15 @@ through the component's activation hooks:
   keep their Go values; changed keys are decoded again, so with `statestore.JSON()` a changed
   `int` comes back as `float64`.
 - A failed load, save, encode or decode fails the hook: the result is `ActivationCodeHookFailed`
-  (`ActivationCodePanicked` if the store or codec panicked) with an error wrapping
-  `statestore.ErrStateStore`. It is an error for the mesh's error handling strategy. A failed load
+  with an error wrapping `statestore.ErrStateStore`. A panic in the store or the codec is a hook
+  panic: `ActivationCodePanicked`, a `*component.PanicError`, handled as a panic by the error
+  handling strategy. A failed load
   skips the activation function.
 
-`WithRetry` needs nothing from the plugin: fmesh itself sets `State` back before each new attempt.
+`WithRetry` needs nothing from the plugin: fmesh itself sets `State` back before each new attempt,
+with a shallow copy. A map or slice in `State` that a failed attempt changed in place stays
+changed, and a later successful attempt commits it. Replace such values with `Set` instead of
+changing them in place.
 
 ## Options
 
@@ -83,8 +87,9 @@ These come from running as hooks, after options and around other hooks:
   hooks set later with `SetupHooks` run after the commit, so their changes wait for the next one.
 - A failing `AfterActivation` hook does not roll `State` back: the commit sees the activation's
   own result.
-- `ResetState` before the component's first activation in a process is undone by the load. To
-  wipe a scope, delete its keys in the store.
+- `ResetState` before a load is undone by it: before the component's first activation in a
+  process, and before the first activation after a move to another mesh (a new scope). To wipe a
+  scope, delete its keys in the store.
 - Names are not escaped: mesh `a/b` with component `c` and mesh `a` with component `b/c` share a
   scope. Give such meshes a `WithScopePrefix` of their own.
 - Deleting a key that `WithInitialState` sets does not survive a restart: the default comes back.
