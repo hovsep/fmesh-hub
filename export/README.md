@@ -13,6 +13,7 @@ one package per format:
 | [Mermaid](https://mermaid.js.org) | [`mermaid`](mermaid) | GitHub markdown, [mermaid.live](https://mermaid.live) |
 | [D2](https://d2lang.com) | [`d2`](d2) | `d2`, [play.d2lang.com](https://play.d2lang.com) |
 | [PlantUML](https://plantuml.com) | [`plantuml`](plantuml) | `plantuml -tpng`, plantuml.com server |
+| Walkable 3D scene ([Three.js](https://threejs.org)) | [`three`](three) | a web browser: open the HTML file |
 
 Every exporter implements [`export.Exporter`](https://pkg.go.dev/github.com/hovsep/fmesh-hub/export),
 the interface in this module's root package, so one format can replace another.

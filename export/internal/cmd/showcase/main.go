@@ -24,6 +24,7 @@ import (
 	"github.com/hovsep/fmesh-hub/export/json"
 	"github.com/hovsep/fmesh-hub/export/mermaid"
 	"github.com/hovsep/fmesh-hub/export/plantuml"
+	"github.com/hovsep/fmesh-hub/export/three"
 	"github.com/hovsep/fmesh-hub/export/yaml"
 	"github.com/hovsep/fmesh/component"
 	"github.com/hovsep/fmesh/port"
@@ -42,6 +43,7 @@ var formats = map[string]format{
 	"mermaid":  {"mmd", mermaid.New()},
 	"d2":       {"d2", d2.New()},
 	"plantuml": {"puml", plantuml.New()},
+	"three":    {"html", three.New()},
 }
 
 func main() {
