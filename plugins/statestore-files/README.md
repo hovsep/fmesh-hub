@@ -2,10 +2,10 @@
 
 [![coverage](https://raw.githubusercontent.com/hovsep/fmesh-hub/ci-coverage/plugins/statestore-files/coverage.svg)](https://github.com/hovsep/fmesh-hub/tree/ci-coverage)
 
-fmesh keeps a component's `State()` in a state store when the component has one. fmesh itself
-ships the contract (`statestore.Store`), the Gob and JSON codecs and an in-memory store. This
-module is a component plugin with a store that outlives the process: one JSON file per scope in a
-directory.
+The [`statestore`](../statestore) plugin keeps a component's `State` in a store. It ships the
+contract (`statestore.Store`), the Gob and JSON codecs and an in-memory store. This module is a
+store that outlives the process, one JSON file per scope in a directory, and a one-line option for
+it.
 
 ## Install
 
@@ -26,33 +26,28 @@ c, err := component.New("counter",
 )
 ```
 
-It adds the component plugin named `files.PluginName`, which creates the directory and sets the
-store on the component:
+It is `statestore.WithStore(files.New(dir), opts...)`:
 
 - `component.New` fails when the directory cannot be created.
-- A component holds one file store: a second `files.WithStore` fails `component.New`.
-- `c.HasPlugin(files.PluginName)` tells a file-backed component.
-- State options go after the directory:
-  `files.WithStore(dir, component.WithStateCodec(statestore.JSON()))`.
-- Plugins start after every option has run, so `files.WithStore` replaces a store set with
-  `component.WithStateStore` on the same component.
+- A component holds one store: a second `files.WithStore` or `statestore.WithStore` fails
+  `component.New`. `c.HasPlugin(statestore.PluginName)` tells a component with a store.
+- Statestore options go after the directory:
+  `files.WithStore(dir, statestore.WithCodec(statestore.JSON()))`.
 
-`files.New(dir)` returns the `statestore.Store` behind the plugin, for code that wants the store
-value itself: `component.WithStateStore(store)`, `c.SetStateStore(store)` or a test.
+`files.New(dir)` returns the `statestore.Store` itself, for `statestore.WithStore(store)` or a
+test.
 
-The component now loads its State from `dir` before its first activation and writes
-changes back after every activation that succeeds or waits. A failed activation rolls State back.
-How loading, committing and rollback work is described in the fmesh wiki:
-[Keeping state in a store](https://github.com/hovsep/fmesh/wiki/301.-Component#keeping-state-in-a-store).
+The component now loads its State from `dir` before its first activation and writes changes back
+after every activation that succeeds or waits. A failed activation rolls State back. How loading,
+committing and rollback work: [statestore](../statestore#when-state-is-synced).
 
 ## The files
 
 - One file per scope (`mesh name/component name`, with the optional
-  `component.WithStateScopePrefix` in front). The scope is URL-escaped into the file name, so
+  `statestore.WithScopePrefix` in front). The scope is URL-escaped into the file name, so
   `app/counter` is `app%2Fcounter.json`.
 - The file is a JSON object of key to value bytes (base64). With
-  `component.WithStateCodec(statestore.JSON())` those bytes are
-  themselves JSON, readable by other systems; with the default Gob codec they keep Go types
+  `statestore.WithCodec(statestore.JSON())` those bytes are themselves JSON, readable by other systems; with the default Gob codec they keep Go types
   exactly.
 - A save writes a temporary file, syncs it, renames it over the old one and syncs the directory,
   so a crash leaves the old or the new file, never half of one.
@@ -67,7 +62,7 @@ How loading, committing and rollback work is described in the fmesh wiki:
 
 ## Tests
 
-The store passes fmesh's conformance suite, `statestoretest.Run`, plus tests for restarts, the
+The store passes the statestore conformance suite, `statestoretest.Run`, plus tests for restarts, the
 file layout and broken files. Write your own store the same way:
 
 ```go

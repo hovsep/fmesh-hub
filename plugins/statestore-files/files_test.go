@@ -10,12 +10,12 @@ import (
 
 	"github.com/hovsep/fmesh"
 	"github.com/hovsep/fmesh/component"
-	"github.com/hovsep/fmesh/statestore"
-	"github.com/hovsep/fmesh/statestore/statestoretest"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/hovsep/fmesh-hub/plugins/statestore"
 	files "github.com/hovsep/fmesh-hub/plugins/statestore-files"
+	"github.com/hovsep/fmesh-hub/plugins/statestore/statestoretest"
 )
 
 func TestConformance(t *testing.T) {
@@ -60,8 +60,7 @@ func TestStateSurvivesRestarts(t *testing.T) {
 	for want := 1; want <= 3; want++ {
 		c := runCounter(t, files.WithStore(dir))
 		assert.Equal(t, want, c.State().Get("count"))
-		assert.True(t, c.HasPlugin(files.PluginName))
-		assert.True(t, c.HasStateStore())
+		assert.True(t, c.HasPlugin(statestore.PluginName))
 	}
 
 	entries, err := os.ReadDir(dir)
@@ -74,7 +73,7 @@ func TestJSONCodecIsReadable(t *testing.T) {
 	dir := t.TempDir()
 	store, err := files.New(dir)
 	require.NoError(t, err)
-	runCounter(t, component.WithStateStore(store, component.WithStateCodec(statestore.JSON())))
+	runCounter(t, statestore.WithStore(store, statestore.WithCodec(statestore.JSON())))
 
 	// The JSON codec turns ints into float64, so a second run would fail
 	// GetTyped[int]: read the file instead.
@@ -139,11 +138,10 @@ func TestNewCreatesTheDirectory(t *testing.T) {
 
 func TestWithStorePassesStateOptions(t *testing.T) {
 	dir := t.TempDir()
-	c := runCounter(t, files.WithStore(dir,
-		component.WithStateCodec(statestore.JSON()),
-		component.WithStateScopePrefix("app:"),
+	runCounter(t, files.WithStore(dir,
+		statestore.WithCodec(statestore.JSON()),
+		statestore.WithScopePrefix("app:"),
 	))
-	assert.Equal(t, "app:mesh/counter", c.StateScope())
 
 	store, err := files.New(dir)
 	require.NoError(t, err)
@@ -164,12 +162,9 @@ func TestWithStoreOncePerComponent(t *testing.T) {
 	require.ErrorContains(t, err, "already registered")
 }
 
-func TestWithStoreReplacesAnOptionStore(t *testing.T) {
-	dir := t.TempDir()
-	runCounter(t, component.WithStateStore(statestore.NewMemory()), files.WithStore(dir))
-	entries, err := os.ReadDir(dir)
-	require.NoError(t, err)
-	assert.Len(t, entries, 1, "the state went to the files")
+func TestWithStoreAndAnotherStoreFail(t *testing.T) {
+	_, err := component.New("counter", statestore.WithStore(statestore.NewMemory()), files.WithStore(t.TempDir()))
+	require.ErrorContains(t, err, "already registered", "a component holds one store")
 }
 
 // A counter that keeps counting across restarts: every process builds a new

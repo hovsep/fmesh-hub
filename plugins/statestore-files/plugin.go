@@ -1,40 +1,25 @@
 package files
 
-import "github.com/hovsep/fmesh/component"
-
-// PluginName is the name of the component plugin that [WithStore] adds.
-const PluginName = "statestore-files"
+import (
+	"github.com/hovsep/fmesh-hub/plugins/statestore"
+	"github.com/hovsep/fmesh/component"
+)
 
 // WithStore is a component option that keeps the component's State in files
-// under dir, in a [Store]. opts are passed to component.SetStateStore.
+// under dir: statestore.WithStore over a [Store] from [New]. opts are the
+// statestore options (codec, scope prefix).
 //
-// It adds the component plugin named [PluginName], so a component holds one
-// file store, and component.Component.HasPlugin(files.PluginName) tells a
-// file-backed component. The plugin's Init creates the directory and sets the
-// store, so a directory that cannot be created fails component.New. Init runs
-// after every option, so it replaces a store set with component.WithStateStore
-// on the same component.
+// It adds the component plugin statestore.PluginName, so a component holds one
+// store, and HasPlugin(statestore.PluginName) tells a component with a store.
+// A directory that cannot be created fails component.New.
 //
 //	component.New("counter", files.WithStore("/var/lib/myapp/state"))
-func WithStore(dir string, opts ...component.StateOption) component.Option {
-	return component.WithPlugins(&plugin{dir: dir, opts: opts})
-}
-
-// plugin is the component plugin WithStore adds.
-type plugin struct {
-	dir  string
-	opts []component.StateOption
-}
-
-var _ component.Plugin = (*plugin)(nil)
-
-func (*plugin) Name() string { return PluginName }
-
-// Init opens the store and hands it to the component.
-func (p *plugin) Init(c *component.Component) error {
-	store, err := New(p.dir)
-	if err != nil {
-		return err
+func WithStore(dir string, opts ...statestore.Option) component.Option {
+	return func(c *component.Component) error {
+		store, err := New(dir)
+		if err != nil {
+			return err
+		}
+		return statestore.WithStore(store, opts...)(c)
 	}
-	return c.SetStateStore(store, p.opts...)
 }
