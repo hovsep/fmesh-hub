@@ -182,7 +182,7 @@ func TestExporter_ExportCycle(t *testing.T) {
 
 		assert.JSONEq(t, `{"name":"pair","cycle":2,"spacing":28,"components":[`+
 			`{"id":"c1","name":"dst","x":-14,"z":0,"inputs":[{"id":"p1","name":"in"}],"outputs":[],`+
-			`"status":"Finished with error","color":"#ff5d68","error":"component returned an error: boom"},`+
+			`"status":"Failed","color":"#ff5d68","error":"component returned an error: boom"},`+
 			`{"id":"c2","name":"src","description":"says \"hi\"","x":14,"z":0,"inputs":[{"id":"p2","name":"in"}],"outputs":[{"id":"p3","name":"out"}],`+
 			`"status":"No input","color":"#8795a8"}`+
 			`],"pipes":[{"from":"p3","to":"p1"}]}`, sceneOf(t, pages[1]))
@@ -282,7 +282,7 @@ func TestExporter_RejectsNilMesh(t *testing.T) {
 // Every code a component can end a cycle with has a color.
 func TestDefaultColors_EveryCode(t *testing.T) {
 	colors := defaultColors()
-	for code := component.ActivationCodeOK; code <= component.ActivationCodeHookFailed; code++ { // HookFailed is the last code: move the bound when fmesh adds one
+	for code := component.ActivationCodeOK; code <= component.ActivationCodeWaitingForInputsKeep; code++ { // WaitingForInputsKeep is the last code: move the bound when fmesh adds one
 		assert.NotEmpty(t, colors[code], code.String())
 	}
 }

@@ -75,8 +75,8 @@ if err != nil {
 }
 ```
 
-Default colors: green = OK, gold = no input, red = error, hot pink = panic, orange = hook failed,
-brown = state store failed, blue / purple = waiting (dropping / keeping inputs). Change one with
+Default colors: green = OK, gold = no input, red = error, hot pink = panic,
+blue / purple = waiting (dropping / keeping inputs). Change one with
 `WithResultColor`; the others keep their defaults.
 
 ## Options

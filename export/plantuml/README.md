@@ -78,7 +78,7 @@ if err != nil {
 
 - The title shows the cycle number.
 - Default border colors: green = OK, gold = no input, red = error, hot pink = panic,
-  orange = hook failed, brown = state store failed, blue / purple = waiting (dropping / keeping
+  blue / purple = waiting (dropping / keeping
   inputs).
 - Change one color with `WithResultColor`. The others keep their defaults.
 

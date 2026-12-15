@@ -55,7 +55,7 @@ The document is a `json.Cycle`: the cycle `number`, the `mesh` structure, and on
 per component, in name order:
 
 ```json
-{"component": "dst", "code": "Finished with error", "activated": true, "errors": ["component returned an error: boom"]}
+{"component": "dst", "code": "Failed", "activated": true, "errors": ["component returned an error: boom"]}
 ```
 
 - A component with no result in the cycle had no input: its code is `No input`.
