@@ -56,7 +56,7 @@ Options for any schedule:
   still ends naturally after a cycle in which nothing activated, and a job due after that never
   fires. To keep jobs firing, keep something busy (a component looping a signal back to itself).
   A job that puts signals every cycle also keeps the mesh running, until the cycle or time limit.
-  An inbox (`fmesh.WithInbox`) does not help here: a mesh waiting on its inbox runs no cycles.
+  A [`feed`](../feed) does not help here either: the mesh never waits for its channel.
 - **Invalid schedules fail `fmesh.New`**: interval or offset below 1, `WithOffset` on `At` or
   `When`, an empty or non-positive cycle list, a nil job or predicate, `WithTimes` below 1. All
   wrap `cron.ErrInvalidSchedule`.
