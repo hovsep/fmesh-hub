@@ -1,11 +1,18 @@
 version: 2
 updates:
-  # Every module in the repo, wherever its go.mod lives.
+  # Every module in the repo, wherever its go.mod lives. Checked daily so a new
+  # fmesh release, or a new tag of a hub module another module requires (for
+  # example plugins/statestore for plugins/statestore-files), becomes one PR
+  # that moves every module's pin together.
   - package-ecosystem: "gomod"
     directories:
       - "/**/*"
     schedule:
-      interval: "weekly"
+      interval: "daily"
+    groups:
+      fmesh:
+        patterns:
+          - "github.com/hovsep/*"
 
   - package-ecosystem: "github-actions"
     directory: "/"
