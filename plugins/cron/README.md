@@ -71,6 +71,6 @@ go get github.com/hovsep/fmesh-hub/plugins/cron
 
 ## More
 
-- [Hooks wiki page](https://github.com/hovsep/fmesh/wiki/501.-Hooks): cycle hooks and what they
+- [Hooks wiki page](https://github.com/hovsep/fmesh/wiki/Hooks): cycle hooks and what they
   may do.
 - [API reference](https://pkg.go.dev/github.com/hovsep/fmesh-hub/plugins/cron).
