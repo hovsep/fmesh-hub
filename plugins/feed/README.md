@@ -16,7 +16,7 @@ _, err = fm.Run(ctx) // delivered before cycle 1; send more while it runs
 ```
 
 A mesh that runs while you send needs something that keeps it busy: see the
-[long-running recipe](https://github.com/hovsep/fmesh/wiki/602.-Patterns-and-recipes#feeding-a-long-running-mesh).
+[long-running recipe](https://github.com/hovsep/fmesh/wiki/Patterns-and-recipes#feeding-a-long-running-mesh).
 
 `feed.WithChannel` is a mesh option that adds the `feed` plugin. A mesh holds one feed. The
 sender owns the channel: it picks the buffer and closes it when done.
@@ -84,6 +84,6 @@ go get github.com/hovsep/fmesh-hub/plugins/feed
 
 ## More
 
-- [Scheduling rules wiki page](https://github.com/hovsep/fmesh/wiki/401.-Scheduling-rules): cycles,
+- [Running a mesh wiki page](https://github.com/hovsep/fmesh/wiki/Running-a-mesh): cycles,
   the drain and the natural stop.
 - [API reference](https://pkg.go.dev/github.com/hovsep/fmesh-hub/plugins/feed).

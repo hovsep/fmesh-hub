@@ -68,5 +68,5 @@ go get github.com/hovsep/fmesh-hub/plugins/typecheck
 
 ## More
 
-- [Plugins wiki page](https://github.com/hovsep/fmesh/wiki/502.-Plugins#port-plugins)
+- [Plugins wiki page](https://github.com/hovsep/fmesh/wiki/Plugins#port-plugins)
 - [API reference](https://pkg.go.dev/github.com/hovsep/fmesh-hub/plugins/typecheck)

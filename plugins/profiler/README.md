@@ -136,5 +136,5 @@ The import path changed and the type `profiler.Plugin` is now `profiler.Profiler
 
 ## More
 
-- [Plugins wiki page](https://github.com/hovsep/fmesh/wiki/502.-Plugins): how mesh plugins work.
+- [Plugins wiki page](https://github.com/hovsep/fmesh/wiki/Plugins): how mesh plugins work.
 - [API reference](https://pkg.go.dev/github.com/hovsep/fmesh-hub/plugins/profiler).

@@ -68,6 +68,6 @@ custom `&autowire.Plugin{InputNameFor: f}` is now `autowire.WithRule("name", f)`
 
 ## More
 
-- [Plugins wiki page](https://github.com/hovsep/fmesh/wiki/502.-Plugins): how mesh plugins work
+- [Plugins wiki page](https://github.com/hovsep/fmesh/wiki/Plugins): how mesh plugins work
   and when to write your own.
 - [API reference](https://pkg.go.dev/github.com/hovsep/fmesh-hub/plugins/autowire).
