@@ -1,5 +1,5 @@
-github.com/hovsep/fmesh v1.18.1-0.20261215113928-47353e6b569f h1:W1X5XQq+zV13zC/xSBOJXisC8FF/qUjdn4rgfU+tDvQ=
-github.com/hovsep/fmesh v1.18.1-0.20261215113928-47353e6b569f/go.mod h1:IeonBF8hlLAk0N/ksL1sAyNw3DvkJrWoBsexvcqA6xI=
+github.com/hovsep/fmesh v1.19.0 h1:Ao/YKMzN0NgT19E/ydhpAIZSsc2eLPTL1DS60thwUug=
+github.com/hovsep/fmesh v1.19.0/go.mod h1:IeonBF8hlLAk0N/ksL1sAyNw3DvkJrWoBsexvcqA6xI=
 github.com/hovsep/fmesh-hub/plugins/statestore v0.0.0-20261215111533-37abac605b6d h1:mOdo7tRnXp3u+9pVIEK/hNYNQgZ7ICQLoyXVI2qrAPg=
 github.com/hovsep/fmesh-hub/plugins/statestore v0.0.0-20261215111533-37abac605b6d/go.mod h1:nuxrp/Tewz5F26Zax0+vJQyShzIS/WpRLHq+CZQqMrY=
 github.com/stretchr/testify v1.12.1 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWDWE=
