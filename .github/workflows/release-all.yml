@@ -1,0 +1,93 @@
+name: Release all
+
+# Releases every module that needs it: Actions > Release all > Run workflow.
+# The plan, checks and order are in .github/scripts/release-all.sh: modules
+# without a tag, changed since their tag, or whose hub pins must move, tagged
+# round by round in dependency order, with the pin commit pushed to main
+# between rounds. Each tag then gets its GitHub release through release.yml.
+#
+# Leave "Dry run" ticked for a first look: it prints the plan in the run
+# summary and runs every check, but pushes nothing.
+#
+# Pin a released fmesh in every module first (Dependabot opens that PR daily).
+# fmesh-examples picks the new tags up through its own Dependabot.
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Dry run (plan and checks only, push nothing)
+        type: boolean
+        default: true
+      bump:
+        description: How versions of modules that have a tag move
+        type: choice
+        options: [minor, patch]
+        default: minor
+      versions:
+        description: 'Optional overrides, for example "export=v1.10.0 tools/debugger=v0.2.0"'
+        type: string
+        default: ""
+      only:
+        description: 'Optional, release only these modules (and the ones whose pins follow), for example "plugins/feed"'
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-all
+
+jobs:
+  tag:
+    name: Plan, check and tag
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      tags: ${{ steps.release.outputs.tags }}
+    steps:
+      # Credentials stay: the script pushes the pin commits and the tags.
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.work
+          cache-dependency-path: "**/go.sum"
+
+      - name: Release
+        id: release
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+          BUMP: ${{ inputs.bump }}
+          VERSIONS: ${{ inputs.versions }}
+          ONLY: ${{ inputs.only }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ "$DRY_RUN" = "true" ]; then
+            .github/scripts/release-all.sh >/dev/null
+            echo "tags=[]" >>"$GITHUB_OUTPUT"
+          else
+            .github/scripts/release-all.sh --push >>"$GITHUB_OUTPUT"
+          fi
+
+  publish:
+    name: ${{ matrix.tag }}
+    needs: tag
+    if: needs.tag.outputs.tags != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        tag: ${{ fromJSON(needs.tag.outputs.tags) }}
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release.yml
+    with:
+      tag: ${{ matrix.tag }}

@@ -8,10 +8,18 @@ name: Release
 # The tag must be plain semver. A suffix (export/v1.3.0-Shirak) makes a
 # pre-release, which `go get` skips, and the module proxy caches tags forever.
 # Codenames go in the GitHub release title.
+# release-all.yml calls it once per tag it creates: a tag pushed with
+# GITHUB_TOKEN does not start the push trigger.
 on:
   push:
     tags:
       - "**/v*"
+  workflow_call:
+    inputs:
+      tag:
+        description: The tag to release, <module dir>/vMAJOR.MINOR.PATCH.
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -24,12 +32,13 @@ jobs:
       dir: ${{ steps.tag.outputs.dir }}
       version: ${{ steps.tag.outputs.version }}
     env:
-      TAG: ${{ github.ref_name }}
+      TAG: ${{ inputs.tag || github.ref_name }}
       GOWORK: "off"
     steps:
       - name: Checkout
         uses: actions/checkout@v7
         with:
+          ref: ${{ inputs.tag || github.ref }}
           persist-credentials: false
 
       - name: Tag is <module dir>/vMAJOR.MINOR.PATCH
@@ -92,7 +101,7 @@ jobs:
     permissions:
       contents: write
     env:
-      TAG: ${{ github.ref_name }}
+      TAG: ${{ inputs.tag || github.ref_name }}
       DIR: ${{ needs.check.outputs.dir }}
       VERSION: ${{ needs.check.outputs.version }}
     steps:
