@@ -1,0 +1,687 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>statestore: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">github.com/hovsep/fmesh-hub/plugins/statestore/memory.go (100.0%)</option>
+				
+				<option value="file1">github.com/hovsep/fmesh-hub/plugins/statestore/statestore.go (95.5%)</option>
+				
+				<option value="file2">github.com/hovsep/fmesh-hub/plugins/statestore/statestoretest/statestoretest.go (87.9%)</option>
+				
+				<option value="file3">github.com/hovsep/fmesh-hub/plugins/statestore/store.go (100.0%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">not covered</span>
+				<span class="cov8">covered</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">package statestore
+
+import (
+        "context"
+        "maps"
+        "slices"
+        "sync"
+)
+
+// Memory is a Store that keeps everything in a map. It lives as long as the
+// process, so it suits tests and meshes rebuilt within one process.
+type Memory struct {
+        mu     sync.Mutex
+        scopes map[string]map[string][]byte
+}
+
+// Memory is a Store.
+var _ Store = (*Memory)(nil)
+
+// NewMemory returns an empty in-memory store.
+func NewMemory() *Memory {
+        <span class="cov8" title="1">return &amp;Memory{scopes: make(map[string]map[string][]byte)}
+</span>}
+
+// Load implements Store.
+func (m *Memory) Load(_ context.Context, scope string) (map[string][]byte, error) {
+        <span class="cov8" title="1">m.mu.Lock()
+        defer m.mu.Unlock()
+        out := make(map[string][]byte, len(m.scopes[scope]))
+        for k, v := range m.scopes[scope] </span>{
+                <span class="cov8" title="1">out[k] = slices.Clone(v)
+</span>        }
+        <span class="cov8" title="1">return out, nil</span>
+}
+
+// Save implements Store.
+func (m *Memory) Save(_ context.Context, scope string, put map[string][]byte, del []string) error {
+        <span class="cov8" title="1">m.mu.Lock()
+        defer m.mu.Unlock()
+        stored := m.scopes[scope]
+        if stored == nil </span>{
+                <span class="cov8" title="1">stored = make(map[string][]byte, len(put))
+                m.scopes[scope] = stored
+</span>        }
+        <span class="cov8" title="1">for k, v := range put </span>{
+                <span class="cov8" title="1">stored[k] = slices.Clone(v)
+</span>        }
+        <span class="cov8" title="1">for _, k := range del </span>{
+                <span class="cov8" title="1">delete(stored, k)
+</span>        }
+        <span class="cov8" title="1">if len(stored) == 0 </span>{
+                <span class="cov8" title="1">delete(m.scopes, scope)
+</span>        }
+        <span class="cov8" title="1">return nil</span>
+}
+
+// Scopes returns the scopes that hold at least one key, sorted.
+func (m *Memory) Scopes() []string {
+        <span class="cov8" title="1">m.mu.Lock()
+        defer m.mu.Unlock()
+        return slices.Sorted(maps.Keys(m.scopes))
+</span>}
+</pre>
+		
+		<pre class="file" id="file1" style="display: none">package statestore
+
+import (
+        "bytes"
+        "context"
+        "errors"
+        "fmt"
+        "maps"
+        "reflect"
+        "slices"
+
+        "github.com/hovsep/fmesh/component"
+)
+
+// PluginName is the name of the component plugin that [WithStore] adds.
+const PluginName = "statestore"
+
+// ErrStateStore is wrapped by every failure to load, save, encode or decode
+// State.
+var ErrStateStore = errors.New("state store failed")
+
+// ErrInvalidOption is returned by component.New for a nil store or codec.
+var ErrInvalidOption = errors.New("invalid statestore option")
+
+// Option configures [WithStore].
+type Option func(*plugin)
+
+// WithCodec sets the codec. The default is [Gob].
+func WithCodec(codec Codec) Option {
+        <span class="cov8" title="1">return func(p *plugin) </span>{ <span class="cov8" title="1">p.codec = codec }</span>
+}
+
+// WithScopePrefix puts prefix in front of the scope, for several processes or
+// meshes sharing one store.
+func WithScopePrefix(prefix string) Option {
+        <span class="cov8" title="1">return func(p *plugin) </span>{ <span class="cov8" title="1">p.prefix = prefix }</span>
+}
+
+// WithStore is a component option that keeps the component's State in store.
+// It adds the component plugin [PluginName], so a component holds one store.
+// Every value in State must be encodable by the codec. The option can be
+// reused: each component gets its own plugin. See the package documentation
+// for when State is loaded, committed and rolled back.
+func WithStore(store Store, opts ...Option) component.Option {
+        <span class="cov8" title="1">return func(c *component.Component) error </span>{
+                <span class="cov8" title="1">p := &amp;plugin{store: store, codec: Gob()}
+                for _, opt := range opts </span>{
+                        <span class="cov8" title="1">opt(p)
+</span>                }
+                <span class="cov8" title="1">return component.WithPlugins(p)(c)</span>
+        }
+}
+
+// plugin is the write-back between State and a store. One per component: it
+// holds the bytes last committed for it.
+type plugin struct {
+        store       Store
+        codec       Codec
+        prefix      string
+        loaded      bool
+        loadedScope string            // the scope committed holds
+        committed   map[string][]byte // what the store holds for loadedScope
+}
+
+var _ component.Plugin = (*plugin)(nil)
+
+// Name implements component.Plugin.
+func (*plugin) Name() string { <span class="cov8" title="1">return PluginName }</span>
+
+// Init implements component.Plugin: it registers the load and commit hooks.
+func (p *plugin) Init(c *component.Component) error {
+        <span class="cov8" title="1">if p.store == nil </span>{
+                <span class="cov8" title="1">return fmt.Errorf("%w: nil store", ErrInvalidOption)
+</span>        }
+        <span class="cov8" title="1">if p.codec == nil </span>{
+                <span class="cov8" title="1">return fmt.Errorf("%w: nil codec", ErrInvalidOption)
+</span>        }
+        <span class="cov8" title="1">return c.SetupHooks(func(h *component.Hooks) </span>{
+                <span class="cov8" title="1">h.BeforeActivation(p.load)
+                h.AfterActivation(p.settle)
+</span>        })
+}
+
+func (p *plugin) scope(c *component.Component) string {
+        <span class="cov8" title="1">return p.prefix + c.MeshName() + "/" + c.Name()
+</span>}
+
+func stateErr(scope, action string, err error) error {
+        <span class="cov8" title="1">return fmt.Errorf("%w: %s %s: %w", ErrStateStore, action, scope, err)
+</span>}
+
+// load loads the stored State before the first activation, and again when the
+// scope changed. Stored values win; keys the store lacks are saved right away.
+func (p *plugin) load(ctx context.Context, c *component.Component) error {
+        <span class="cov8" title="1">scope := p.scope(c)
+        if p.loaded &amp;&amp; p.loadedScope == scope </span>{
+                <span class="cov8" title="1">return nil
+</span>        }
+        <span class="cov8" title="1">stored, err := p.store.Load(ctx, scope)
+        if err != nil </span>{
+                <span class="cov8" title="1">return stateErr(scope, "load", err)
+</span>        }
+        // Decode everything first, so a bad key leaves State untouched.
+        <span class="cov8" title="1">decoded := make(map[string]any, len(stored))
+        for _, k := range slices.Sorted(maps.Keys(stored)) </span>{
+                <span class="cov8" title="1">v, decErr := p.codec.Unmarshal(stored[k])
+                if decErr != nil </span>{
+                        <span class="cov8" title="1">return stateErr(scope, fmt.Sprintf("decode key %q of", k), decErr)
+</span>                }
+                <span class="cov8" title="1">decoded[k] = v</span>
+        }
+        <span class="cov8" title="1">missing := make(map[string][]byte)
+        for k, v := range c.State().All() </span>{
+                <span class="cov8" title="1">if _, ok := stored[k]; ok </span>{
+                        <span class="cov8" title="1">continue</span>
+                }
+                <span class="cov8" title="1">b, encErr := p.codec.Marshal(v)
+                if encErr != nil </span>{
+                        <span class="cov0" title="0">return stateErr(scope, fmt.Sprintf("encode key %q of", k), encErr)
+</span>                }
+                <span class="cov8" title="1">missing[k] = b</span>
+        }
+        <span class="cov8" title="1">if len(missing) &gt; 0 </span>{
+                <span class="cov8" title="1">if err := p.store.Save(ctx, scope, missing, nil); err != nil </span>{
+                        <span class="cov0" title="0">return stateErr(scope, "save", err)
+</span>                }
+        }
+        <span class="cov8" title="1">state := c.State()
+        for k, v := range decoded </span>{
+                <span class="cov8" title="1">state.Set(k, v)
+</span>        }
+        <span class="cov8" title="1">committed := maps.Clone(stored)
+        if committed == nil </span>{
+                <span class="cov0" title="0">committed = map[string][]byte{} // a store may return a nil map
+</span>        }
+        <span class="cov8" title="1">maps.Copy(committed, missing)
+        p.committed = committed
+        p.loadedScope = scope
+        p.loaded = true
+        return nil</span>
+}
+
+// settle commits State after an activation that succeeded or is waiting, and
+// rolls it back after any other.
+func (p *plugin) settle(ctx context.Context, ac *component.ActivationContext) error {
+        <span class="cov8" title="1">if !p.loaded </span>{
+                <span class="cov8" title="1">return nil // the load failed: nothing to commit or roll back to
+</span>        }
+        <span class="cov8" title="1">if ac.Result.Code() == component.ActivationCodeOK || ac.Result.IsWaiting() </span>{
+                // The work is done: a run deadline or cancellation must not throw it
+                // away.
+                <span class="cov8" title="1">return p.commit(context.WithoutCancel(ctx), ac.Component)
+</span>        }
+        <span class="cov8" title="1">return p.rollback(ac.Component)</span>
+}
+
+// commit saves what changed since the last commit. On a failed save State is
+// rolled back.
+func (p *plugin) commit(ctx context.Context, c *component.Component) error {
+        <span class="cov8" title="1">values := c.State().All()
+        current, err := p.encode(c, values)
+        if err != nil </span>{
+                <span class="cov8" title="1">return errors.Join(err, p.rollback(c))
+</span>        }
+        <span class="cov8" title="1">put := make(map[string][]byte)
+        for k, b := range current </span>{
+                <span class="cov8" title="1">if !p.holds(k, b, values[k]) </span>{
+                        <span class="cov8" title="1">put[k] = b
+</span>                }
+        }
+        <span class="cov8" title="1">var del []string
+        for k := range p.committed </span>{
+                <span class="cov8" title="1">if _, ok := current[k]; !ok </span>{
+                        <span class="cov8" title="1">del = append(del, k)
+</span>                }
+        }
+        <span class="cov8" title="1">if len(put) == 0 &amp;&amp; len(del) == 0 </span>{
+                <span class="cov8" title="1">return nil
+</span>        }
+        <span class="cov8" title="1">slices.Sort(del)
+        scope := p.scope(c)
+        if err := p.store.Save(ctx, scope, put, del); err != nil </span>{
+                <span class="cov8" title="1">return errors.Join(stateErr(scope, "save", err), p.rollback(c))
+</span>        }
+        <span class="cov8" title="1">maps.Copy(p.committed, put)
+        for _, k := range del </span>{
+                <span class="cov8" title="1">delete(p.committed, k)
+</span>        }
+        <span class="cov8" title="1">return nil</span>
+}
+
+func (p *plugin) encode(c *component.Component, values map[string]any) (map[string][]byte, error) {
+        <span class="cov8" title="1">out := make(map[string][]byte, len(values))
+        for k, v := range values </span>{
+                <span class="cov8" title="1">b, err := p.codec.Marshal(v)
+                if err != nil </span>{
+                        <span class="cov8" title="1">return nil, stateErr(p.scope(c), fmt.Sprintf("encode key %q of", k), err)
+</span>                }
+                <span class="cov8" title="1">out[k] = b</span>
+        }
+        <span class="cov8" title="1">return out, nil</span>
+}
+
+// holds reports whether key k, encoded as b from v, still holds its committed
+// value. Equal bytes settle it. Different bytes may still be the same value,
+// because gob writes maps in iteration order, so the committed bytes are
+// decoded and compared.
+func (p *plugin) holds(k string, b []byte, v any) bool {
+        <span class="cov8" title="1">old, ok := p.committed[k]
+        if !ok </span>{
+                <span class="cov8" title="1">return false
+</span>        }
+        <span class="cov8" title="1">if bytes.Equal(old, b) </span>{
+                <span class="cov8" title="1">return true
+</span>        }
+        <span class="cov8" title="1">prev, err := p.codec.Unmarshal(old)
+        return err == nil &amp;&amp; reflect.DeepEqual(prev, v)</span>
+}
+
+// rollback sets State back to the committed values, in place, so a State the
+// activation function holds stays valid. Keys that still hold their committed
+// value keep their Go value, so an int stays an int with a codec that does
+// not keep types.
+func (p *plugin) rollback(c *component.Component) error {
+        <span class="cov8" title="1">state := c.State()
+        values := state.All()
+        decoded := make(map[string]any, len(p.committed))
+        for _, k := range slices.Sorted(maps.Keys(p.committed)) </span>{
+                <span class="cov8" title="1">if v, ok := values[k]; ok </span>{
+                        <span class="cov8" title="1">if b, err := p.codec.Marshal(v); err == nil &amp;&amp; p.holds(k, b, v) </span>{
+                                <span class="cov0" title="0">continue</span>
+                        }
+                }
+                <span class="cov8" title="1">v, err := p.codec.Unmarshal(p.committed[k])
+                if err != nil </span>{
+                        <span class="cov0" title="0">return stateErr(p.scope(c), fmt.Sprintf("roll back key %q of", k), err)
+</span>                }
+                <span class="cov8" title="1">decoded[k] = v</span>
+        }
+        <span class="cov8" title="1">for k := range values </span>{
+                <span class="cov8" title="1">if _, ok := p.committed[k]; !ok </span>{
+                        <span class="cov8" title="1">state.Delete(k)
+</span>                }
+        }
+        <span class="cov8" title="1">for k, v := range decoded </span>{
+                <span class="cov8" title="1">state.Set(k, v)
+</span>        }
+        <span class="cov8" title="1">return nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file2" style="display: none">// Package statestoretest checks that a statestore.Store keeps the parts of the
+// contract a test can see: whole-scope loads, put and delete, separate scopes
+// (also ones with separators in them), binary and empty values, no aliasing of
+// caller buffers, and concurrent use. Atomicity under failure is the store's
+// own to test. Every store runs it: Memory here, the file store in
+// plugins/statestore-files and yours:
+//
+//        func TestRedisStore(t *testing.T) {
+//                statestoretest.Run(t, func(t *testing.T) statestore.Store { return newTestStore(t) })
+//        }
+package statestoretest
+
+import (
+        "bytes"
+        "context"
+        "fmt"
+        "sync"
+        "testing"
+
+        "github.com/hovsep/fmesh-hub/plugins/statestore"
+)
+
+// Run runs the conformance suite. newStore must return an empty store each
+// time it is called.
+func Run(t *testing.T, newStore func(t *testing.T) statestore.Store) {
+        <span class="cov8" title="1">t.Helper()
+</span>
+        <span class="cov8" title="1">t.Run("unknown scope loads empty", func(t *testing.T) </span>{
+                <span class="cov8" title="1">got := mustLoad(t, newStore(t), "never/saved")
+                if len(got) != 0 </span>{
+                        <span class="cov0" title="0">t.Fatalf("Load of an unknown scope = %v, want empty", got)
+</span>                }
+        })
+
+        <span class="cov8" title="1">t.Run("save then load", func(t *testing.T) </span>{
+                <span class="cov8" title="1">s := newStore(t)
+                mustSave(t, s, "m/a", map[string][]byte{"x": []byte("1"), "y": []byte("2")}, nil)
+                mustSave(t, s, "m/a", map[string][]byte{"y": []byte("3")}, []string{"x"})
+                want(t, mustLoad(t, s, "m/a"), map[string][]byte{"y": []byte("3")})
+</span>        })
+
+        <span class="cov8" title="1">t.Run("scopes are separate", func(t *testing.T) </span>{
+                <span class="cov8" title="1">s := newStore(t)
+                mustSave(t, s, "m/a", map[string][]byte{"k": []byte("a")}, nil)
+                mustSave(t, s, "m/b", map[string][]byte{"k": []byte("b")}, nil)
+                mustSave(t, s, "other/a", map[string][]byte{"k": []byte("c")}, nil)
+                want(t, mustLoad(t, s, "m/a"), map[string][]byte{"k": []byte("a")})
+                want(t, mustLoad(t, s, "m/b"), map[string][]byte{"k": []byte("b")})
+                want(t, mustLoad(t, s, "other/a"), map[string][]byte{"k": []byte("c")})
+</span>        })
+
+        <span class="cov8" title="1">t.Run("deleting every key empties the scope", func(t *testing.T) </span>{
+                <span class="cov8" title="1">s := newStore(t)
+                mustSave(t, s, "m/a", map[string][]byte{"k": []byte("v")}, nil)
+                mustSave(t, s, "m/a", nil, []string{"k", "missing"})
+                want(t, mustLoad(t, s, "m/a"), map[string][]byte{})
+</span>        })
+
+        <span class="cov8" title="1">t.Run("binary values round trip", func(t *testing.T) </span>{
+                <span class="cov8" title="1">s := newStore(t)
+                v := []byte{0, 1, 2, 0xff, '\n', '"'}
+                mustSave(t, s, "m/a", map[string][]byte{"bin": v}, nil)
+                want(t, mustLoad(t, s, "m/a"), map[string][]byte{"bin": v})
+</span>        })
+
+        <span class="cov8" title="1">t.Run("caller buffers are not retained", func(t *testing.T) </span>{
+                <span class="cov8" title="1">s := newStore(t)
+                buf := []byte("before")
+                mustSave(t, s, "m/a", map[string][]byte{"k": buf}, nil)
+                copy(buf, "AFTER!")
+                got := mustLoad(t, s, "m/a")
+                want(t, got, map[string][]byte{"k": []byte("before")})
+                got["k"][0] = 'X'
+                want(t, mustLoad(t, s, "m/a"), map[string][]byte{"k": []byte("before")})
+</span>        })
+
+        <span class="cov8" title="1">t.Run("scopes with separators stay apart", func(t *testing.T) </span>{
+                <span class="cov8" title="1">s := newStore(t)
+                scopes := []string{"a/b", "a%2Fb", "a:b", "a/../b", `a\b`, "a b", "a.b"}
+                for _, scope := range scopes </span>{
+                        <span class="cov8" title="1">mustSave(t, s, scope, map[string][]byte{"k": []byte(scope)}, nil)
+</span>                }
+                <span class="cov8" title="1">for _, scope := range scopes </span>{
+                        <span class="cov8" title="1">want(t, mustLoad(t, s, scope), map[string][]byte{"k": []byte(scope)})
+</span>                }
+        })
+
+        <span class="cov8" title="1">t.Run("save leaves its arguments alone", func(t *testing.T) </span>{
+                <span class="cov8" title="1">s := newStore(t)
+                put := map[string][]byte{"k": []byte("v")}
+                del := []string{"x"}
+                mustSave(t, s, "m/a", put, del)
+                want(t, put, map[string][]byte{"k": []byte("v")})
+                if len(del) != 1 || del[0] != "x" </span>{
+                        <span class="cov0" title="0">t.Fatalf("Save changed del to %v", del)
+</span>                }
+        })
+
+        <span class="cov8" title="1">t.Run("empty value round trips", func(t *testing.T) </span>{
+                <span class="cov8" title="1">s := newStore(t)
+                mustSave(t, s, "m/a", map[string][]byte{"empty": {}}, nil)
+                got := mustLoad(t, s, "m/a")
+                if v, ok := got["empty"]; !ok || len(v) != 0 </span>{
+                        <span class="cov0" title="0">t.Fatalf("empty value came back as %q (present %v)", v, ok)
+</span>                }
+        })
+
+        <span class="cov8" title="1">runConcurrent(t, newStore)</span>
+}
+
+// runConcurrent covers concurrent use: components commit from parallel
+// activations.
+func runConcurrent(t *testing.T, newStore func(t *testing.T) statestore.Store) {
+        <span class="cov8" title="1">t.Helper()
+        ctx := context.Background()
+</span>
+        <span class="cov8" title="1">t.Run("loads alongside saves on one scope", func(t *testing.T) </span>{
+                <span class="cov8" title="1">s := newStore(t)
+                var wg sync.WaitGroup
+                for i := range 16 </span>{
+                        <span class="cov8" title="1">wg.Go(func() </span>{
+                                <span class="cov8" title="1">key := fmt.Sprintf("k%d", i)
+                                if err := s.Save(ctx, "m/shared", map[string][]byte{key: []byte(key)}, nil); err != nil </span>{
+                                        <span class="cov0" title="0">t.Error(err)
+</span>                                }
+                                <span class="cov8" title="1">if _, err := s.Load(ctx, "m/shared"); err != nil </span>{
+                                        <span class="cov0" title="0">t.Error(err)
+</span>                                }
+                        })
+                }
+                <span class="cov8" title="1">wg.Wait()
+                if got := len(mustLoad(t, s, "m/shared")); got != 16 </span>{
+                        <span class="cov0" title="0">t.Fatalf("stored %d keys, want 16", got)
+</span>                }
+        })
+
+        <span class="cov8" title="1">t.Run("concurrent saves to many scopes", func(t *testing.T) </span>{
+                <span class="cov8" title="1">s := newStore(t)
+                var wg sync.WaitGroup
+                errs := make(chan error, 32)
+                for i := range 32 </span>{
+                        <span class="cov8" title="1">wg.Go(func() </span>{
+                                <span class="cov8" title="1">scope := fmt.Sprintf("m/c%d", i%8)
+                                key := fmt.Sprintf("k%d", i)
+                                if err := s.Save(ctx, scope, map[string][]byte{key: []byte(key)}, nil); err != nil </span>{
+                                        <span class="cov0" title="0">errs &lt;- err
+</span>                                }
+                        })
+                }
+                <span class="cov8" title="1">wg.Wait()
+                close(errs)
+                for err := range errs </span>{
+                        <span class="cov0" title="0">t.Fatal(err)
+</span>                }
+                <span class="cov8" title="1">total := 0
+                for i := range 8 </span>{
+                        <span class="cov8" title="1">total += len(mustLoad(t, s, fmt.Sprintf("m/c%d", i)))
+</span>                }
+                <span class="cov8" title="1">if total != 32 </span>{
+                        <span class="cov0" title="0">t.Fatalf("stored %d keys over 8 scopes, want 32", total)
+</span>                }
+        })
+}
+
+func mustLoad(t *testing.T, s statestore.Store, scope string) map[string][]byte {
+        <span class="cov8" title="1">t.Helper()
+        got, err := s.Load(context.Background(), scope)
+        if err != nil </span>{
+                <span class="cov0" title="0">t.Fatalf("Load(%q): %v", scope, err)
+</span>        }
+        <span class="cov8" title="1">return got</span>
+}
+
+func mustSave(t *testing.T, s statestore.Store, scope string, put map[string][]byte, del []string) {
+        <span class="cov8" title="1">t.Helper()
+        if err := s.Save(context.Background(), scope, put, del); err != nil </span>{
+                <span class="cov0" title="0">t.Fatalf("Save(%q): %v", scope, err)
+</span>        }
+}
+
+func want(t *testing.T, got, expected map[string][]byte) {
+        <span class="cov8" title="1">t.Helper()
+        if len(got) != len(expected) </span>{
+                <span class="cov0" title="0">t.Fatalf("got %d keys %v, want %v", len(got), got, expected)
+</span>        }
+        <span class="cov8" title="1">for k, v := range expected </span>{
+                <span class="cov8" title="1">if !bytes.Equal(got[k], v) </span>{
+                        <span class="cov0" title="0">t.Fatalf("key %q = %q, want %q", k, got[k], v)
+</span>                }
+        }
+}
+</pre>
+		
+		<pre class="file" id="file3" style="display: none">package statestore
+
+import (
+        "bytes"
+        "context"
+        "encoding/gob"
+        "encoding/json"
+)
+
+// Store keeps the state of many components, each under its own scope.
+// Implementations must be safe for concurrent use: components of one cycle
+// commit in parallel.
+type Store interface {
+        // Load returns every key stored for scope. A scope never saved returns an
+        // empty map and no error.
+        Load(ctx context.Context, scope string) (map[string][]byte, error)
+        // Save writes put and removes del for scope, atomically: after an error
+        // the stored scope is unchanged.
+        Save(ctx context.Context, scope string, put map[string][]byte, del []string) error
+}
+
+// Codec turns state values into bytes and back. Marshal must return a slice
+// the caller owns, and Unmarshal a fresh value on every call: the plugin
+// keeps the bytes as its committed copy and decodes them again on rollback.
+type Codec interface {
+        Marshal(v any) ([]byte, error)
+        Unmarshal(data []byte) (any, error)
+}
+
+// Gob returns the default codec, encoding/gob over an interface value. It keeps
+// Go types exactly, with gob's rules: every non-basic type (even
+// map[string]int) must be registered with gob.Register, a pointer comes back as
+// its value, unexported fields are dropped, and a nil *T in State cannot be
+// encoded.
+func Gob() Codec { <span class="cov8" title="1">return gobCodec{} }</span>
+
+type gobCodec struct{}
+
+func (gobCodec) Marshal(v any) ([]byte, error) {
+        <span class="cov8" title="1">var b bytes.Buffer
+        if err := gob.NewEncoder(&amp;b).Encode(&amp;v); err != nil </span>{
+                <span class="cov8" title="1">return nil, err
+</span>        }
+        <span class="cov8" title="1">return b.Bytes(), nil</span>
+}
+
+func (gobCodec) Unmarshal(data []byte) (any, error) {
+        <span class="cov8" title="1">var v any
+        if err := gob.NewDecoder(bytes.NewReader(data)).Decode(&amp;v); err != nil </span>{
+                <span class="cov8" title="1">return nil, err
+</span>        }
+        <span class="cov8" title="1">return v, nil</span>
+}
+
+// JSON returns a codec over encoding/json. Stored values are readable by other
+// systems, but types are not kept: every number comes back as float64, a
+// struct as map[string]any, a slice as []any.
+func JSON() Codec { <span class="cov8" title="1">return jsonCodec{} }</span>
+
+type jsonCodec struct{}
+
+func (jsonCodec) Marshal(v any) ([]byte, error) { <span class="cov8" title="1">return json.Marshal(v) }</span>
+
+func (jsonCodec) Unmarshal(data []byte) (any, error) {
+        <span class="cov8" title="1">var v any
+        if err := json.Unmarshal(data, &amp;v); err != nil </span>{
+                <span class="cov8" title="1">return nil, err
+</span>        }
+        <span class="cov8" title="1">return v, nil</span>
+}
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>

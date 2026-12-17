@@ -1,0 +1,322 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>feed: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">github.com/hovsep/fmesh-hub/plugins/feed/feed.go (100.0%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">not covered</span>
+				<span class="cov8">covered</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">package feed
+
+import (
+        "context"
+        "errors"
+        "fmt"
+        "time"
+
+        "github.com/hovsep/fmesh"
+        "github.com/hovsep/fmesh/signal"
+)
+
+// PluginName is the name the plugin registers under. A mesh holds one feed.
+const PluginName = "feed"
+
+var (
+        // ErrDeliveryFailed is returned when a message cannot be delivered: an
+        // unknown component or input port, nil signals, or a failing port hook.
+        ErrDeliveryFailed = errors.New("failed to deliver signals")
+
+        // ErrInvalidOption is returned by fmesh.New for an invalid WithChannel call.
+        ErrInvalidOption = errors.New("invalid feed option")
+)
+
+// Delivery is signals to put on one input port.
+type Delivery struct {
+        // Component is the name of the component that receives the signals.
+        Component string
+        // Port is the name of one of its input ports.
+        Port string
+        // Signals are put on the port in order. An empty group delivers nothing;
+        // a nil group fails the delivery.
+        Signals *signal.Group
+}
+
+// Message is what goes on the channel: deliveries that land together, at one
+// cycle boundary, in order. Every target is checked before any signal is put,
+// so a message with a wrong name delivers nothing. A port hook that fails a
+// put undoes that put only: deliveries before it stay. The run reads a sent
+// message later, on its own goroutine: do not change it after sending.
+type Message []Delivery
+
+// PutSignals returns a message that puts signals on one input port.
+func PutSignals(component, port string, signals ...*signal.Signal) Message {
+        <span class="cov8" title="1">return Message{{Component: component, Port: port, Signals: signal.NewGroup().With(signals...)}}
+</span>}
+
+// PutPayloads returns a message that puts one signal per payload on one input port.
+func PutPayloads(component, port string, payloads ...any) Message {
+        <span class="cov8" title="1">return Message{{Component: component, Port: port, Signals: signal.NewGroup(payloads...)}}
+</span>}
+
+// Option configures how the mesh reads the channel.
+type Option func(*config)
+
+type config struct {
+        every       int
+        readTimeout time.Duration
+        batch       int
+        err         error
+}
+
+// WithEvery reads the channel on every n-th cycle only: cycles 1, 1+n, 1+2n,
+// and so on. n must be at least 1; the default is 1, every cycle.
+func WithEvery(n int) Option {
+        <span class="cov8" title="1">return func(c *config) </span>{
+                <span class="cov8" title="1">if n &lt; 1 </span>{
+                        <span class="cov8" title="1">c.err = errors.Join(c.err, fmt.Errorf("%w: WithEvery(%d): n must be at least 1", ErrInvalidOption, n))
+</span>                }
+                <span class="cov8" title="1">c.every = n</span>
+        }
+}
+
+// WithReadTimeout lets a read wait up to d for the first message when the
+// channel is empty. The cycle waits with it, so this delays every read that
+// finds nothing. d must not be negative; the default 0 never waits.
+func WithReadTimeout(d time.Duration) Option {
+        <span class="cov8" title="1">return func(c *config) </span>{
+                <span class="cov8" title="1">if d &lt; 0 </span>{
+                        <span class="cov8" title="1">c.err = errors.Join(c.err, fmt.Errorf("%w: WithReadTimeout(%s): must not be negative", ErrInvalidOption, d))
+</span>                }
+                <span class="cov8" title="1">c.readTimeout = d</span>
+        }
+}
+
+// WithBatch sets how many messages one read takes at most. 0 takes every
+// message already on the channel, still without waiting for more. n must not
+// be negative; the default is 1.
+func WithBatch(n int) Option {
+        <span class="cov8" title="1">return func(c *config) </span>{
+                <span class="cov8" title="1">if n &lt; 0 </span>{
+                        <span class="cov8" title="1">c.err = errors.Join(c.err, fmt.Errorf("%w: WithBatch(%d): must not be negative", ErrInvalidOption, n))
+</span>                }
+                <span class="cov8" title="1">c.batch = n</span>
+        }
+}
+
+// WithChannel is a mesh option that delivers the messages sent on ch into the
+// running mesh. The sender owns ch: it picks the buffer and closes it when
+// done; a closed channel is not read again for the rest of the run. Meshes
+// that share a channel compete for its messages.
+//
+// Sending on ch from the mesh's own activation functions or hooks blocks the
+// run once the buffer is full, since only the run reads it: use a select.
+func WithChannel(ch &lt;-chan Message, opts ...Option) fmesh.Option {
+        <span class="cov8" title="1">return func(fm *fmesh.FMesh) error </span>{
+                <span class="cov8" title="1">if ch == nil </span>{
+                        <span class="cov8" title="1">return fmt.Errorf("%w: nil channel", ErrInvalidOption)
+</span>                }
+                <span class="cov8" title="1">cfg := config{every: 1, batch: 1}
+                for _, opt := range opts </span>{
+                        <span class="cov8" title="1">opt(&amp;cfg)
+</span>                }
+                <span class="cov8" title="1">if cfg.err != nil </span>{
+                        <span class="cov8" title="1">return cfg.err
+</span>                }
+                // A plugin per mesh, so one option value can serve several meshes.
+                <span class="cov8" title="1">return fmesh.WithPlugins(&amp;feed{src: ch, config: cfg})(fm)</span>
+        }
+}
+
+type feed struct {
+        config
+        src &lt;-chan Message
+        ch  &lt;-chan Message // per run, nil once closed
+}
+
+var _ fmesh.Plugin = (*feed)(nil)
+
+func (*feed) Name() string { <span class="cov8" title="1">return PluginName }</span>
+
+func (f *feed) Init(fm *fmesh.FMesh) error {
+        <span class="cov8" title="1">return fm.SetupHooks(func(h *fmesh.Hooks) </span>{
+                <span class="cov8" title="1">h.BeforeRun(func(context.Context, *fmesh.FMesh) error </span>{
+                        <span class="cov8" title="1">f.ch = f.src
+                        return nil
+</span>                })
+                <span class="cov8" title="1">h.BeforeCycle(f.read)</span>
+        })
+}
+
+// read delivers up to batch messages. Only the first may wait, and only up to
+// readTimeout, so a read never holds a cycle longer than that.
+func (f *feed) read(ctx context.Context, cc *fmesh.CycleContext) error {
+        <span class="cov8" title="1">if f.ch == nil || (cc.Cycle.Number()-1)%f.every != 0 </span>{
+                <span class="cov8" title="1">return nil
+</span>        }
+        <span class="cov8" title="1">n := f.batch
+        if n == 0 </span>{
+                // At least one: an unbuffered channel with a blocked sender has len 0.
+                <span class="cov8" title="1">n = max(len(f.ch), 1)
+</span>        }
+        <span class="cov8" title="1">for i := range n </span>{
+                <span class="cov8" title="1">msg, ok := f.receive(ctx, i == 0)
+                if !ok </span>{
+                        <span class="cov8" title="1">return nil
+</span>                }
+                <span class="cov8" title="1">if err := deliver(ctx, cc.FMesh, msg); err != nil </span>{
+                        <span class="cov8" title="1">return fmt.Errorf("cycle %d: %w", cc.Cycle.Number(), err)
+</span>                }
+        }
+        <span class="cov8" title="1">return nil</span>
+}
+
+// receive takes one message if there is one. first lets it wait up to
+// readTimeout. A done ctx ends the wait without an error: the run reports the
+// cancellation itself.
+func (f *feed) receive(ctx context.Context, first bool) (Message, bool) {
+        <span class="cov8" title="1">select </span>{
+        case msg, ok := &lt;-f.ch:
+                <span class="cov8" title="1">return f.got(msg, ok)</span>
+        default:<span class="cov8" title="1"></span>
+        }
+        <span class="cov8" title="1">if !first || f.readTimeout == 0 </span>{
+                <span class="cov8" title="1">return nil, false
+</span>        }
+        <span class="cov8" title="1">timer := time.NewTimer(f.readTimeout)
+        defer timer.Stop()
+        select </span>{
+        case msg, ok := &lt;-f.ch:
+                <span class="cov8" title="1">return f.got(msg, ok)</span>
+        case &lt;-timer.C:<span class="cov8" title="1"></span>
+        case &lt;-ctx.Done():<span class="cov8" title="1"></span>
+        }
+        <span class="cov8" title="1">return nil, false</span>
+}
+
+func (f *feed) got(msg Message, ok bool) (Message, bool) {
+        <span class="cov8" title="1">if !ok </span>{
+                <span class="cov8" title="1">f.ch = nil
+</span>        }
+        <span class="cov8" title="1">return msg, ok</span>
+}
+
+// deliver checks every target, then puts the signals in order.
+func deliver(ctx context.Context, fm *fmesh.FMesh, msg Message) error {
+        <span class="cov8" title="1">for _, d := range msg </span>{
+                <span class="cov8" title="1">c := fm.ComponentByName(d.Component)
+                if c == nil </span>{
+                        <span class="cov8" title="1">return fmt.Errorf("%w: component %q not found", ErrDeliveryFailed, d.Component)
+</span>                }
+                <span class="cov8" title="1">if c.InputByName(d.Port) == nil </span>{
+                        <span class="cov8" title="1">return fmt.Errorf("%w: component %q has no input port %q", ErrDeliveryFailed, d.Component, d.Port)
+</span>                }
+                <span class="cov8" title="1">if d.Signals == nil </span>{
+                        <span class="cov8" title="1">return fmt.Errorf("%w: delivery to %q.%q has nil signals", ErrDeliveryFailed, d.Component, d.Port)
+</span>                }
+        }
+        <span class="cov8" title="1">for _, d := range msg </span>{
+                <span class="cov8" title="1">if d.Signals.Len() == 0 </span>{
+                        <span class="cov8" title="1">continue</span>
+                }
+                <span class="cov8" title="1">p := fm.ComponentByName(d.Component).InputByName(d.Port)
+                if err := p.PutSignalGroupsContext(ctx, d.Signals); err != nil </span>{
+                        <span class="cov8" title="1">return fmt.Errorf("%w: port %q.%q: %w", ErrDeliveryFailed, d.Component, d.Port, err)
+</span>                }
+        }
+        <span class="cov8" title="1">return nil</span>
+}
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>

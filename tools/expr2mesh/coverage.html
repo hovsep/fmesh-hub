@@ -1,0 +1,916 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>expr2mesh: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">github.com/hovsep/fmesh-hub/tools/expr2mesh/build.go (89.3%)</option>
+				
+				<option value="file1">github.com/hovsep/fmesh-hub/tools/expr2mesh/expr2mesh.go (91.1%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">not covered</span>
+				<span class="cov8">covered</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">package expr2mesh
+
+import (
+        "fmt"
+        "maps"
+        "slices"
+        "strings"
+
+        "github.com/expr-lang/expr"
+        "github.com/expr-lang/expr/ast"
+        "github.com/expr-lang/expr/parser"
+        "github.com/expr-lang/expr/vm"
+)
+
+type kind int
+
+const (
+        kindVar kind = iota
+        kindConst
+        kindOp     // program over its arguments
+        kindCond   // cond ? exp1 : exp2
+        kindAnd    // left &amp;&amp; right
+        kindOr     // left || right
+        kindNilOr  // left ?? right
+        kindOpaque // whole subtree evaluated by expr
+)
+
+func (k kind) String() string {
+        <span class="cov8" title="1">return [...]string{"var", "const", "op", "cond", "and", "or", "coalesce", "opaque"}[k]
+</span>}
+
+// node is one vertex of the graph between the parser and the mesh builder.
+type node struct {
+        id       int
+        kind     kind
+        label    string // the subexpression, as expr prints it
+        name     string // variable name, for kindVar
+        value    any    // literal value, for kindConst
+        args     []int  // ids of the argument nodes, in port order
+        argNames []string
+        program  *vm.Program
+        depth    int // cycles from an entry component to this node's output
+}
+
+type builder struct {
+        funcs map[string]any
+        nodes []*node
+        vars  map[string]int
+}
+
+func (b *builder) add(n *node) int {
+        <span class="cov8" title="1">n.id = len(b.nodes)
+        n.depth = 1
+        for _, a := range n.args </span>{
+                <span class="cov8" title="1">n.depth = max(n.depth, b.nodes[a].depth+1)
+</span>        }
+        <span class="cov8" title="1">b.nodes = append(b.nodes, n)
+        return n.id</span>
+}
+
+func (b *builder) variable(name string) int {
+        <span class="cov8" title="1">if id, ok := b.vars[name]; ok </span>{
+                <span class="cov8" title="1">return id
+</span>        }
+        <span class="cov8" title="1">id := b.add(&amp;node{kind: kindVar, name: name, label: name})
+        b.vars[name] = id
+        return id</span>
+}
+
+// envName is expr's name for the whole environment.
+const envName = "$env"
+
+// resolve maps an identifier to a let binding, a function or a variable.
+// $env is a variable too; Eval feeds it the whole env.
+func (b *builder) resolve(name string, scope map[string]int) int {
+        <span class="cov8" title="1">if id, ok := scope[name]; ok </span>{
+                <span class="cov8" title="1">return id
+</span>        }
+        <span class="cov8" title="1">if fn, ok := b.funcs[name]; ok </span>{
+                <span class="cov0" title="0">return b.add(&amp;node{kind: kindConst, value: fn, label: name})
+</span>        }
+        <span class="cov8" title="1">return b.variable(name)</span>
+}
+
+// op adds a node whose value is template run over its arguments, which the
+// template names p0, p1, ...
+func (b *builder) op(label, template string, scope map[string]int, children ...ast.Node) (int, error) {
+        <span class="cov8" title="1">args := make([]int, 0, len(children))
+        names := make([]string, 0, len(children))
+        for i, c := range children </span>{
+                <span class="cov8" title="1">id, err := b.visit(c, scope)
+                if err != nil </span>{
+                        <span class="cov0" title="0">return 0, err
+</span>                }
+                <span class="cov8" title="1">args = append(args, id)
+                names = append(names, fmt.Sprintf("p%d", i))</span>
+        }
+        <span class="cov8" title="1">program, err := b.compile(template)
+        if err != nil </span>{
+                <span class="cov0" title="0">return 0, fmt.Errorf("compile %q: %w", label, err)
+</span>        }
+        <span class="cov8" title="1">return b.add(&amp;node{kind: kindOp, label: label, args: args, argNames: names, program: program}), nil</span>
+}
+
+func (b *builder) compile(src string) (*vm.Program, error) {
+        <span class="cov8" title="1">return expr.Compile(src)
+</span>}
+
+func (b *builder) binary(n *ast.BinaryNode, scope map[string]int) (int, error) {
+        <span class="cov8" title="1">switch n.Operator </span>{
+        case "&amp;&amp;", "and":
+                <span class="cov8" title="1">return b.logic(kindAnd, n, scope)</span>
+        case "||", "or":
+                <span class="cov8" title="1">return b.logic(kindOr, n, scope)</span>
+        case "??":
+                <span class="cov8" title="1">return b.logic(kindNilOr, n, scope)</span>
+        }
+        <span class="cov8" title="1">return b.op(n.String(), "p0 "+n.Operator+" p1", scope, n.Left, n.Right)</span>
+}
+
+func (b *builder) logic(k kind, n *ast.BinaryNode, scope map[string]int) (int, error) {
+        <span class="cov8" title="1">return b.children(&amp;node{kind: k, label: n.String()}, scope, n.Left, n.Right)
+</span>}
+
+func (b *builder) children(n *node, scope map[string]int, children ...ast.Node) (int, error) {
+        <span class="cov8" title="1">for _, c := range children </span>{
+                <span class="cov8" title="1">id, err := b.visit(c, scope)
+                if err != nil </span>{
+                        <span class="cov0" title="0">return 0, err
+</span>                }
+                <span class="cov8" title="1">n.args = append(n.args, id)</span>
+        }
+        <span class="cov8" title="1">return b.add(n), nil</span>
+}
+
+// literal returns the value of a literal node.
+func literal(n ast.Node) (any, bool) {
+        <span class="cov8" title="1">switch n := n.(type) </span>{
+        case *ast.IntegerNode:
+                <span class="cov8" title="1">return n.Value, true</span>
+        case *ast.FloatNode:
+                <span class="cov0" title="0">return n.Value, true</span>
+        case *ast.BoolNode:
+                <span class="cov0" title="0">return n.Value, true</span>
+        case *ast.StringNode:
+                <span class="cov8" title="1">return n.Value, true</span>
+        case *ast.NilNode:
+                <span class="cov8" title="1">return nil, true</span>
+        }
+        <span class="cov8" title="1">return nil, false</span>
+}
+
+func (b *builder) visit(n ast.Node, scope map[string]int) (int, error) {
+        <span class="cov8" title="1">if id, ok := n.(*ast.IdentifierNode); ok </span>{
+                <span class="cov8" title="1">return b.resolve(id.Value, scope), nil
+</span>        }
+        <span class="cov8" title="1">if v, ok := literal(n); ok </span>{
+                <span class="cov8" title="1">return b.add(&amp;node{kind: kindConst, value: v, label: n.String()}), nil
+</span>        }
+        <span class="cov8" title="1">switch n := n.(type) </span>{
+        case *ast.UnaryNode:
+                <span class="cov8" title="1">return b.op(n.String(), unaryTemplate(n.Operator), scope, n.Node)</span>
+        case *ast.BinaryNode:
+                <span class="cov8" title="1">return b.binary(n, scope)</span>
+        case *ast.ConditionalNode:
+                <span class="cov8" title="1">return b.children(&amp;node{kind: kindCond, label: n.String()}, scope, n.Cond, n.Exp1, n.Exp2)</span>
+        case *ast.MemberNode:
+                <span class="cov8" title="1">if field, ok := plainField(n); ok </span>{
+                        <span class="cov8" title="1">return b.op(n.String(), "p0."+field, scope, n.Node)
+</span>                }
+        case *ast.CallNode:
+                <span class="cov8" title="1">if name, fn, ok := b.userFunc(n, scope); ok </span>{
+                        <span class="cov8" title="1">return b.call(n, name, fn, scope)
+</span>                }
+        case *ast.BuiltinNode:
+                <span class="cov8" title="1">if !slices.ContainsFunc(n.Arguments, hasPredicate) </span>{
+                        <span class="cov8" title="1">return b.op(n.String(), n.Name+"("+placeholders(len(n.Arguments))+")", scope, n.Arguments...)
+</span>                }
+        case *ast.VariableDeclaratorNode:
+                <span class="cov8" title="1">value, err := b.visit(n.Value, scope)
+                if err != nil </span>{
+                        <span class="cov0" title="0">return 0, err
+</span>                }
+                <span class="cov8" title="1">inner := maps.Clone(scope)
+                inner[n.Name] = value
+                return b.visit(n.Expr, inner)</span>
+        }
+        <span class="cov8" title="1">return b.opaque(n, scope)</span>
+}
+
+func unaryTemplate(op string) string {
+        <span class="cov8" title="1">if op == "not" </span>{
+                <span class="cov8" title="1">return "not p0"
+</span>        }
+        <span class="cov8" title="1">return op + "p0"</span>
+}
+
+// plainField returns the field name of a non-optional field access like a.b.
+func plainField(n *ast.MemberNode) (string, bool) {
+        <span class="cov8" title="1">prop, ok := n.Property.(*ast.StringNode)
+        if !ok || n.Optional || n.Method || !isIdent(prop.Value) </span>{
+                <span class="cov0" title="0">return "", false
+</span>        }
+        <span class="cov8" title="1">return prop.Value, true</span>
+}
+
+// userFunc reports whether n calls a function given with WithFuncs that no let
+// shadows.
+func (b *builder) userFunc(n *ast.CallNode, scope map[string]int) (name string, fn any, ok bool) {
+        <span class="cov8" title="1">callee, isIdent := n.Callee.(*ast.IdentifierNode)
+        if !isIdent </span>{
+                <span class="cov0" title="0">return "", nil, false
+</span>        }
+        <span class="cov8" title="1">if _, shadowed := scope[callee.Value]; shadowed </span>{
+                <span class="cov0" title="0">return "", nil, false
+</span>        }
+        <span class="cov8" title="1">fn, ok = b.funcs[callee.Value]
+        return callee.Value, fn, ok</span>
+}
+
+// call maps a call of a user function to a component; the function itself
+// travels in the program's environment, not as an input.
+func (b *builder) call(n *ast.CallNode, name string, fn any, scope map[string]int) (int, error) {
+        <span class="cov8" title="1">id, err := b.op(n.String(), "fn("+placeholders(len(n.Arguments))+")", scope, n.Arguments...)
+        if err != nil </span>{
+                <span class="cov0" title="0">return 0, err
+</span>        }
+        <span class="cov8" title="1">b.nodes[id].value = fn
+        b.nodes[id].name = name
+        return id, nil</span>
+}
+
+// opaque evaluates the whole subtree with expr. Its inputs are the free
+// identifiers of the subtree: let bindings and variables from outside it.
+//
+// Inside the compiled program $env would be the node's own environment, not
+// the expression's, so a subtree that uses $env is compiled with it renamed
+// to an ordinary identifier, which gets the whole environment as argument.
+func (b *builder) opaque(n ast.Node, scope map[string]int) (int, error) {
+        <span class="cov8" title="1">label := n.String()
+        free := freeIdentifiers(n)
+        src, envAlias := label, ""
+        if slices.Contains(free, envName) </span>{
+                <span class="cov8" title="1">var err error
+                if src, envAlias, err = renameEnv(label, free); err != nil </span>{
+                        <span class="cov0" title="0">return 0, fmt.Errorf("compile %q: %w", label, err)
+</span>                }
+        }
+        <span class="cov8" title="1">program, err := b.compile(src)
+        if err != nil </span>{
+                <span class="cov0" title="0">return 0, fmt.Errorf("compile %q: %w", label, err)
+</span>        }
+        <span class="cov8" title="1">out := &amp;node{kind: kindOpaque, label: label, program: program}
+        for _, name := range free </span>{
+                <span class="cov8" title="1">if _, isFunc := b.funcs[name]; isFunc </span>{
+                        <span class="cov8" title="1">if _, shadowed := scope[name]; !shadowed </span>{
+                                <span class="cov8" title="1">continue</span> // passed in the environment
+                        }
+                }
+                <span class="cov8" title="1">argName := name
+                if name == envName </span>{
+                        <span class="cov8" title="1">argName = envAlias
+</span>                }
+                <span class="cov8" title="1">out.args = append(out.args, b.resolve(name, scope))
+                out.argNames = append(out.argNames, argName)</span>
+        }
+        <span class="cov8" title="1">return b.add(out), nil</span>
+}
+
+// renameEnv rewrites every $env in src to an identifier that is not among
+// the subtree's free identifiers, and returns the new source and that name.
+func renameEnv(src string, free []string) (renamed, alias string, err error) {
+        <span class="cov8" title="1">alias = "env_"
+        for slices.Contains(free, alias) </span>{
+                <span class="cov8" title="1">alias += "_"
+</span>        }
+        <span class="cov8" title="1">tree, err := parser.Parse(src)
+        if err != nil </span>{
+                <span class="cov0" title="0">return "", "", err
+</span>        }
+        <span class="cov8" title="1">ast.Walk(&amp;tree.Node, envRenamer(alias))
+        return tree.Node.String(), alias, nil</span>
+}
+
+// envRenamer replaces $env identifiers with another name.
+type envRenamer string
+
+func (r envRenamer) Visit(n *ast.Node) { //nolint:gocritic // signature set by ast.Visitor
+        <span class="cov8" title="1">if id, ok := (*n).(*ast.IdentifierNode); ok &amp;&amp; id.Value == envName </span>{
+                <span class="cov8" title="1">ast.Patch(n, &amp;ast.IdentifierNode{Value: string(r)})
+</span>        }
+}
+
+// freeIdentifiers lists the identifiers n uses that no let inside n binds at
+// the point of use, sorted.
+func freeIdentifiers(n ast.Node) []string {
+        <span class="cov8" title="1">seen := map[string]bool{}
+        var walk func(n ast.Node, bound map[string]bool)
+        walk = func(n ast.Node, bound map[string]bool) </span>{
+                <span class="cov8" title="1">switch n := n.(type) </span>{
+                case nil:<span class="cov0" title="0"></span>
+                case *ast.IdentifierNode:
+                        <span class="cov8" title="1">if !bound[n.Value] </span>{
+                                <span class="cov8" title="1">seen[n.Value] = true
+</span>                        }
+                case *ast.VariableDeclaratorNode:
+                        <span class="cov8" title="1">walk(n.Value, bound)
+                        inner := maps.Clone(bound)
+                        inner[n.Name] = true
+                        walk(n.Expr, inner)</span>
+                default:
+                        <span class="cov8" title="1">for _, c := range children(n) </span>{
+                                <span class="cov8" title="1">walk(c, bound)
+</span>                        }
+                }
+        }
+        <span class="cov8" title="1">walk(n, map[string]bool{})
+        return slices.Sorted(maps.Keys(seen))</span>
+}
+
+// children returns the direct children of n, in the order ast.Walk visits them.
+func children(n ast.Node) []ast.Node {
+        <span class="cov8" title="1">switch n := n.(type) </span>{
+        case *ast.UnaryNode:
+                <span class="cov0" title="0">return []ast.Node{n.Node}</span>
+        case *ast.BinaryNode:
+                <span class="cov8" title="1">return []ast.Node{n.Left, n.Right}</span>
+        case *ast.ChainNode:
+                <span class="cov8" title="1">return []ast.Node{n.Node}</span>
+        case *ast.MemberNode:
+                <span class="cov8" title="1">return []ast.Node{n.Node, n.Property}</span>
+        case *ast.SliceNode:
+                <span class="cov8" title="1">return []ast.Node{n.Node, n.From, n.To}</span>
+        case *ast.CallNode:
+                <span class="cov8" title="1">return append([]ast.Node{n.Callee}, n.Arguments...)</span>
+        case *ast.BuiltinNode:
+                <span class="cov8" title="1">return n.Arguments</span>
+        case *ast.PredicateNode:
+                <span class="cov8" title="1">return []ast.Node{n.Node}</span>
+        case *ast.VariableDeclaratorNode:
+                <span class="cov0" title="0">return []ast.Node{n.Value, n.Expr}</span>
+        case *ast.SequenceNode:
+                <span class="cov0" title="0">return n.Nodes</span>
+        case *ast.ConditionalNode:
+                <span class="cov0" title="0">return []ast.Node{n.Cond, n.Exp1, n.Exp2}</span>
+        case *ast.ArrayNode:
+                <span class="cov8" title="1">return n.Nodes</span>
+        case *ast.MapNode:
+                <span class="cov8" title="1">return n.Pairs</span>
+        case *ast.PairNode:
+                <span class="cov8" title="1">return []ast.Node{n.Key, n.Value}</span>
+        }
+        <span class="cov8" title="1">return nil</span>
+}
+
+type predicateFinder struct{ found bool }
+
+func (p *predicateFinder) Visit(node *ast.Node) { //nolint:gocritic // signature set by ast.Visitor
+        <span class="cov8" title="1">if _, ok := (*node).(*ast.PredicateNode); ok </span>{
+                <span class="cov8" title="1">p.found = true
+</span>        }
+}
+
+func hasPredicate(n ast.Node) bool {
+        <span class="cov8" title="1">f := &amp;predicateFinder{}
+        ast.Walk(&amp;n, f)
+        return f.found
+</span>}
+
+func placeholders(n int) string {
+        <span class="cov8" title="1">ps := make([]string, n)
+        for i := range n </span>{
+                <span class="cov8" title="1">ps[i] = fmt.Sprintf("p%d", i)
+</span>        }
+        <span class="cov8" title="1">return strings.Join(ps, ", ")</span>
+}
+
+func isIdent(s string) bool {
+        <span class="cov8" title="1">if s == "" </span>{
+                <span class="cov0" title="0">return false
+</span>        }
+        <span class="cov8" title="1">for i, r := range s </span>{
+                <span class="cov8" title="1">letter := r == '_' || (r &gt;= 'a' &amp;&amp; r &lt;= 'z') || (r &gt;= 'A' &amp;&amp; r &lt;= 'Z')
+                if !letter &amp;&amp; (i == 0 || r &lt; '0' || r &gt; '9') </span>{
+                        <span class="cov0" title="0">return false
+</span>                }
+        }
+        <span class="cov8" title="1">return true</span>
+}
+
+// parse builds the graph of src and returns it with the id of the root.
+func parse(src string, funcs map[string]any) ([]*node, int, error) {
+        <span class="cov8" title="1">tree, err := parser.Parse(src)
+        if err != nil </span>{
+                <span class="cov8" title="1">return nil, 0, err
+</span>        }
+        <span class="cov8" title="1">b := &amp;builder{funcs: funcs, vars: map[string]int{}}
+        root, err := b.visit(tree.Node, map[string]int{})
+        if err != nil </span>{
+                <span class="cov0" title="0">return nil, 0, err
+</span>        }
+        <span class="cov8" title="1">nodes, root := reachable(b.nodes, root)
+        return nodes, root, nil</span>
+}
+
+// reachable drops the nodes the root does not depend on, such as the value of
+// an unused let, and renumbers the rest in the same order.
+func reachable(nodes []*node, root int) (kept []*node, newRoot int) {
+        <span class="cov8" title="1">keep := make([]bool, len(nodes))
+        var mark func(id int)
+        mark = func(id int) </span>{
+                <span class="cov8" title="1">if keep[id] </span>{
+                        <span class="cov8" title="1">return
+</span>                }
+                <span class="cov8" title="1">keep[id] = true
+                for _, a := range nodes[id].args </span>{
+                        <span class="cov8" title="1">mark(a)
+</span>                }
+        }
+        <span class="cov8" title="1">mark(root)
+</span>
+        <span class="cov8" title="1">newID := make([]int, len(nodes))
+        out := make([]*node, 0, len(nodes))
+        for _, n := range nodes </span>{
+                <span class="cov8" title="1">if !keep[n.id] </span>{
+                        <span class="cov8" title="1">continue</span>
+                }
+                <span class="cov8" title="1">newID[n.id] = len(out)
+                out = append(out, n)</span>
+        }
+        <span class="cov8" title="1">for _, n := range out </span>{
+                <span class="cov8" title="1">n.id = newID[n.id]
+                for i, a := range n.args </span>{
+                        <span class="cov8" title="1">n.args[i] = newID[a]
+</span>                }
+        }
+        <span class="cov8" title="1">return out, newID[root]</span>
+}
+</pre>
+		
+		<pre class="file" id="file1" style="display: none">package expr2mesh
+
+import (
+        "context"
+        "errors"
+        "fmt"
+        "maps"
+        "slices"
+
+        "github.com/expr-lang/expr"
+        "github.com/hovsep/fmesh"
+        "github.com/hovsep/fmesh/component"
+        "github.com/hovsep/fmesh/signal"
+)
+
+// ErrMissingInput is returned by Eval when env lacks a variable the
+// expression uses.
+var ErrMissingInput = errors.New("missing input")
+
+// Port and component names used in the generated mesh.
+const (
+        InputPort      = "in"     // input of a variable component
+        TriggerPort    = "go"     // input of a const component
+        OutputPort     = "out"    // output of every component but the result
+        ResultName     = "result" // the component holding the value of the root
+        argPortPrefix  = "arg"
+        stateResultKey = "value"
+)
+
+// Option configures Build.
+type Option func(*config)
+
+type config struct {
+        funcs    map[string]any
+        meshName string
+        meshOpts []fmesh.Option
+}
+
+// WithFuncs makes Go functions callable from the expression by name. A call of
+// one becomes its own component. Calls in the same cycle run concurrently, so
+// a function must be safe for concurrent use.
+func WithFuncs(funcs map[string]any) Option {
+        <span class="cov8" title="1">return func(c *config) </span>{ <span class="cov8" title="1">maps.Copy(c.funcs, funcs) }</span>
+}
+
+// WithMeshName sets the name of the generated mesh (default "expr").
+func WithMeshName(name string) Option {
+        <span class="cov8" title="1">return func(c *config) </span>{ <span class="cov8" title="1">c.meshName = name }</span>
+}
+
+// WithMeshOptions passes options to fmesh.New, for example plugins, limits or
+// a logger.
+func WithMeshOptions(opts ...fmesh.Option) Option {
+        <span class="cov8" title="1">return func(c *config) </span>{ <span class="cov8" title="1">c.meshOpts = append(c.meshOpts, opts...) }</span>
+}
+
+// Expr is an expression built into a mesh. It is not safe for concurrent use:
+// Eval runs the one mesh it holds.
+type Expr struct {
+        source string
+        mesh   *fmesh.FMesh
+        nodes  []*node
+        root   int
+        result *component.Component
+        vars   map[string]*component.Component
+        consts []*component.Component
+        last   *fmesh.RuntimeInfo
+}
+
+// failure is an error traveling through the mesh as a value, so the side of
+// a branch that is not taken can drop it.
+type failure struct{ err error }
+
+// Build parses src and builds its mesh.
+func Build(src string, opts ...Option) (*Expr, error) {
+        <span class="cov8" title="1">cfg := &amp;config{funcs: map[string]any{}, meshName: "expr"}
+        for _, opt := range opts </span>{
+                <span class="cov8" title="1">opt(cfg)
+</span>        }
+        <span class="cov8" title="1">nodes, root, err := parse(src, cfg.funcs)
+        if err != nil </span>{
+                <span class="cov8" title="1">return nil, fmt.Errorf("parse: %w", err)
+</span>        }
+
+        <span class="cov8" title="1">e := &amp;Expr{source: src, nodes: nodes, root: root, vars: map[string]*component.Component{}}
+</span>        // The run needs Depth cycles to the root, one for the result and one idle
+        // cycle to stop, and ends when ctx says so, not after fmesh's default 5s.
+        // Options from WithMeshOptions come later and win.
+        <span class="cov8" title="1">defaults := []fmesh.Option{
+                fmesh.WithDescription(src),
+                fmesh.WithCyclesLimit(e.Depth() + 2),
+                fmesh.WithUnlimitedTime(),
+</span>        }
+        <span class="cov8" title="1">fm, err := fmesh.New(cfg.meshName, append(defaults, cfg.meshOpts...)...)
+        if err != nil </span>{
+                <span class="cov0" title="0">return nil, err
+</span>        }
+        <span class="cov8" title="1">e.mesh = fm
+</span>
+        <span class="cov8" title="1">built := make([]*component.Component, len(nodes), len(nodes)+1)
+        for _, n := range nodes </span>{
+                <span class="cov8" title="1">c, buildErr := e.component(n, cfg.funcs)
+                if buildErr != nil </span>{
+                        <span class="cov0" title="0">return nil, buildErr
+</span>                }
+                <span class="cov8" title="1">built[n.id] = c</span>
+        }
+        <span class="cov8" title="1">result, err := component.New(ResultName,
+                component.WithDescription("value of "+src),
+                component.WithInputs(InputPort),
+                component.WithActivationFunc(func(_ context.Context, this *component.Component) error </span>{
+                        <span class="cov8" title="1">this.State().Set(stateResultKey, this.InputByName(InputPort).Signals().FirstPayloadOrNil())
+                        return nil
+</span>                }),
+        )
+        <span class="cov8" title="1">if err != nil </span>{
+                <span class="cov0" title="0">return nil, err
+</span>        }
+        <span class="cov8" title="1">e.result = result
+</span>
+        <span class="cov8" title="1">for _, n := range nodes </span>{
+                <span class="cov8" title="1">for i, a := range n.args </span>{
+                        <span class="cov8" title="1">if err := built[a].OutputByName(OutputPort).PipeTo(built[n.id].InputByName(argPort(i))); err != nil </span>{
+                                <span class="cov0" title="0">return nil, err
+</span>                        }
+                }
+        }
+        <span class="cov8" title="1">if err := built[root].OutputByName(OutputPort).PipeTo(result.InputByName(InputPort)); err != nil </span>{
+                <span class="cov0" title="0">return nil, err
+</span>        }
+        <span class="cov8" title="1">built = append(built, result)
+        if err := fm.AddComponents(built...); err != nil </span>{
+                <span class="cov0" title="0">return nil, err
+</span>        }
+        <span class="cov8" title="1">return e, nil</span>
+}
+
+func argPort(i int) string { <span class="cov8" title="1">return fmt.Sprintf("%s%d", argPortPrefix, i) }</span>
+
+func componentName(n *node) string {
+        <span class="cov8" title="1">if n.kind == kindVar </span>{
+                <span class="cov8" title="1">return "var_" + n.name
+</span>        }
+        <span class="cov8" title="1">return fmt.Sprintf("%s_%d", n.kind, n.id)</span>
+}
+
+func (e *Expr) component(n *node, funcs map[string]any) (*component.Component, error) {
+        <span class="cov8" title="1">opts := []component.Option{
+                component.WithDescription(n.label),
+                component.WithMeta("kind", n.kind.String()),
+                component.WithMeta("depth", n.depth),
+                component.WithOutputs(OutputPort),
+</span>        }
+        <span class="cov8" title="1">switch n.kind </span>{
+        case kindVar:
+                <span class="cov8" title="1">opts = append(opts, component.WithInputs(InputPort), component.WithActivationFunc(forward(InputPort)))</span>
+        case kindConst:
+                <span class="cov8" title="1">value := n.value
+                opts = append(opts, component.WithInputs(TriggerPort), component.WithActivationFunc(
+                        func(_ context.Context, this *component.Component) error </span>{
+                                <span class="cov8" title="1">return this.OutputByName(OutputPort).PutSignals(signal.New(value))
+</span>                        }))
+        default:
+                <span class="cov8" title="1">eval := evaluator(n, funcs)
+                if len(n.args) == 0 </span>{
+                        // No inputs, e.g. [1, 2] or now(): fed a trigger like a const.
+                        <span class="cov8" title="1">opts = append(opts, component.WithInputs(TriggerPort),
+                                component.WithActivationFunc(func(_ context.Context, this *component.Component) error </span>{
+                                        <span class="cov8" title="1">return this.OutputByName(OutputPort).PutSignals(signal.New(eval(nil)))
+</span>                                }))
+                        <span class="cov8" title="1">break</span>
+                }
+                <span class="cov8" title="1">opts = append(opts,
+                        component.WithIndexedInputs(argPortPrefix, 0, len(n.args)-1),
+                        component.WithActivationFunc(whenAllArgs(len(n.args), eval)),
+                )</span>
+        }
+        <span class="cov8" title="1">c, err := component.New(componentName(n), opts...)
+        if err != nil </span>{
+                <span class="cov0" title="0">return nil, err
+</span>        }
+        <span class="cov8" title="1">switch </span>{
+        case n.kind == kindVar:
+                <span class="cov8" title="1">e.vars[n.name] = c</span>
+        case c.InputByName(TriggerPort) != nil:
+                <span class="cov8" title="1">e.consts = append(e.consts, c)</span>
+        }
+        <span class="cov8" title="1">return c, nil</span>
+}
+
+func forward(port string) component.ActivationFunc {
+        <span class="cov8" title="1">return func(_ context.Context, this *component.Component) error </span>{
+                <span class="cov8" title="1">return this.OutputByName(OutputPort).PutSignalGroups(this.InputByName(port).Signals())
+</span>        }
+}
+
+// whenAllArgs waits, keeping its inputs, until every argument port holds a
+// signal, then emits eval(args).
+func whenAllArgs(n int, eval func(args []any) any) component.ActivationFunc {
+        <span class="cov8" title="1">return func(_ context.Context, this *component.Component) error </span>{
+                <span class="cov8" title="1">args := make([]any, n)
+                for i := range n </span>{
+                        <span class="cov8" title="1">p := this.InputByName(argPort(i))
+                        if !p.HasSignals() </span>{
+                                <span class="cov8" title="1">return component.ErrWaitKeepingInputs
+</span>                        }
+                        <span class="cov8" title="1">args[i] = p.Signals().FirstPayloadOrNil()</span>
+                }
+                <span class="cov8" title="1">return this.OutputByName(OutputPort).PutSignals(signal.New(eval(args)))</span>
+        }
+}
+
+func evaluator(n *node, funcs map[string]any) func(args []any) any {
+        <span class="cov8" title="1">switch n.kind </span>{
+        case kindCond:
+                <span class="cov8" title="1">return func(args []any) any </span>{ <span class="cov8" title="1">return evalCond(n, args) }</span>
+        case kindAnd, kindOr:
+                <span class="cov8" title="1">return func(args []any) any </span>{ <span class="cov8" title="1">return evalLogic(n, args) }</span>
+        case kindNilOr:
+                <span class="cov8" title="1">return evalNilOr</span>
+        default:
+                <span class="cov8" title="1">return func(args []any) any </span>{ <span class="cov8" title="1">return evalProgram(n, funcs, args) }</span>
+        }
+}
+
+func evalCond(n *node, args []any) any {
+        <span class="cov8" title="1">cond, failed := asBool(n, args[0])
+        if failed != nil </span>{
+                <span class="cov8" title="1">return failed
+</span>        }
+        <span class="cov8" title="1">if cond </span>{
+                <span class="cov8" title="1">return args[1]
+</span>        }
+        <span class="cov8" title="1">return args[2]</span>
+}
+
+// evalLogic is &amp;&amp; and ||: the right side, failure included, counts only when
+// the left side does not decide.
+func evalLogic(n *node, args []any) any {
+        <span class="cov8" title="1">short := n.kind == kindOr // || stops at true, &amp;&amp; at false
+        left, failed := asBool(n, args[0])
+        if failed != nil </span>{
+                <span class="cov0" title="0">return failed
+</span>        }
+        <span class="cov8" title="1">if left == short </span>{
+                <span class="cov8" title="1">return left
+</span>        }
+        <span class="cov8" title="1">right, failed := asBool(n, args[1])
+        if failed != nil </span>{
+                <span class="cov0" title="0">return failed
+</span>        }
+        <span class="cov8" title="1">return right</span>
+}
+
+// evalNilOr is ??: the right side when the left is nil. A failed left side
+// stays a failure, as in expr.
+func evalNilOr(args []any) any {
+        <span class="cov8" title="1">if args[0] == nil </span>{
+                <span class="cov8" title="1">return args[1]
+</span>        }
+        <span class="cov8" title="1">return args[0]</span>
+}
+
+func evalProgram(n *node, funcs map[string]any, args []any) any {
+        <span class="cov8" title="1">env := make(map[string]any, len(args)+len(funcs)+1)
+        if n.kind == kindOpaque </span>{
+                <span class="cov8" title="1">maps.Copy(env, funcs) // a template names its own arguments only
+</span>        }
+        <span class="cov8" title="1">if n.name != "" </span>{
+                <span class="cov8" title="1">env["fn"] = n.value
+</span>        }
+        <span class="cov8" title="1">for i, a := range args </span>{
+                <span class="cov8" title="1">if f, ok := a.(failure); ok </span>{
+                        <span class="cov8" title="1">return f
+</span>                }
+                <span class="cov8" title="1">env[n.argNames[i]] = a</span>
+        }
+        <span class="cov8" title="1">v, err := expr.Run(n.program, env)
+        if err != nil </span>{
+                <span class="cov8" title="1">return failure{fmt.Errorf("%s: %w", n.label, err)}
+</span>        }
+        <span class="cov8" title="1">return v</span>
+}
+
+func asBool(n *node, v any) (value bool, failed any) {
+        <span class="cov8" title="1">if f, ok := v.(failure); ok </span>{
+                <span class="cov0" title="0">return false, f
+</span>        }
+        <span class="cov8" title="1">b, ok := v.(bool)
+        if !ok </span>{
+                <span class="cov8" title="1">return false, failure{fmt.Errorf("%s: want bool, got %T", n.label, v)}
+</span>        }
+        <span class="cov8" title="1">return b, nil</span>
+}
+
+// Eval puts env on the variable components, runs the mesh and returns the
+// value of the expression. Every variable the expression uses must be in env;
+// extra keys are ignored.
+func (e *Expr) Eval(ctx context.Context, env map[string]any) (any, error) {
+        <span class="cov8" title="1">for _, name := range e.Inputs() </span>{
+                <span class="cov8" title="1">if _, ok := env[name]; !ok </span>{
+                        <span class="cov8" title="1">return nil, fmt.Errorf("%w: %s", ErrMissingInput, name)
+</span>                }
+        }
+        <span class="cov8" title="1">if _, ok := e.vars[envName]; ok </span>{
+                <span class="cov8" title="1">whole := maps.Clone(env)
+                env = maps.Clone(env)
+                env[envName] = whole // $env is the whole environment
+</span>        }
+        // A failed run can leave signals behind; every run starts clean.
+        <span class="cov8" title="1">for c := range e.mesh.Components().All() </span>{
+                <span class="cov8" title="1">if err := errors.Join(c.ClearInputs(ctx), c.ClearOutputs(ctx)); err != nil </span>{
+                        <span class="cov0" title="0">return nil, err
+</span>                }
+        }
+        <span class="cov8" title="1">e.result.State().Delete(stateResultKey)
+</span>
+        <span class="cov8" title="1">for name, c := range e.vars </span>{
+                <span class="cov8" title="1">if err := c.InputByName(InputPort).PutSignals(signal.New(env[name])); err != nil </span>{
+                        <span class="cov0" title="0">return nil, err
+</span>                }
+        }
+        <span class="cov8" title="1">for _, c := range e.consts </span>{
+                <span class="cov8" title="1">if err := c.InputByName(TriggerPort).PutSignals(signal.New(true)); err != nil </span>{
+                        <span class="cov0" title="0">return nil, err
+</span>                }
+        }
+        <span class="cov8" title="1">ri, err := e.mesh.Run(ctx)
+        e.last = ri
+        if err != nil </span>{
+                <span class="cov8" title="1">return nil, err
+</span>        }
+
+        <span class="cov8" title="1">state := e.result.State()
+        if !state.Has(stateResultKey) </span>{
+                <span class="cov0" title="0">return nil, fmt.Errorf("expression %q produced no result", e.source)
+</span>        }
+        <span class="cov8" title="1">v := state.Get(stateResultKey)
+        if f, isFailure := v.(failure); isFailure </span>{
+                <span class="cov8" title="1">return nil, f.err
+</span>        }
+        <span class="cov8" title="1">return v, nil</span>
+}
+
+// LastRun returns the runtime info of the last Eval that reached Run (its
+// cycles and activation results), or nil before the first.
+func (e *Expr) LastRun() *fmesh.RuntimeInfo { <span class="cov8" title="1">return e.last }</span>
+
+// Mesh returns the generated mesh, for export, plugins or hooks. Eval feeds and
+// runs it; changing its structure breaks Eval.
+func (e *Expr) Mesh() *fmesh.FMesh { <span class="cov8" title="1">return e.mesh }</span>
+
+// Inputs returns the variables the expression uses, sorted. $env, the whole
+// environment, is not listed.
+func (e *Expr) Inputs() []string {
+        <span class="cov8" title="1">names := make([]string, 0, len(e.vars))
+        for name := range e.vars </span>{
+                <span class="cov8" title="1">if name != envName </span>{
+                        <span class="cov8" title="1">names = append(names, name)
+</span>                }
+        }
+        <span class="cov8" title="1">slices.Sort(names)
+        return names</span>
+}
+
+// Depth returns the length of the longest path from an entry component to the
+// root, which is the number of cycles until the root emits its value.
+func (e *Expr) Depth() int { <span class="cov8" title="1">return e.nodes[e.root].depth }</span>
+
+// Source returns the expression the mesh was built from.
+func (e *Expr) Source() string { <span class="cov8" title="1">return e.source }</span>
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>
