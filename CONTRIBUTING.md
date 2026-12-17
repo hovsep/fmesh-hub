@@ -50,7 +50,14 @@ CI finds the new module by its `go.mod`. No workflow changes are needed.
 
 ## Releases
 
-Each module is released on its own. Tag `<module directory>/vMAJOR.MINOR.PATCH` on `main`:
+Each module is released on its own. The usual way is the **Release all** workflow (Actions >
+Release all > Run workflow). It finds every module that has no tag, changed since its tag, or
+pins a hub module below its latest tag, and tags them in dependency order. Between rounds it moves
+the pins to the new tags in a commit on `main`. Leave "Dry run" ticked first to see the plan.
+`bump` picks minor or patch, `versions` overrides single versions (`export=v1.10.0`), `only`
+limits the run to some modules.
+
+To release one module by hand, tag `<module directory>/vMAJOR.MINOR.PATCH` on `main`:
 
 ```bash
 git tag tools/debugger/v0.1.0 && git push origin tools/debugger/v0.1.0
