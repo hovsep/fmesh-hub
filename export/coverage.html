@@ -1,0 +1,1976 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>d2: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">github.com/hovsep/fmesh-hub/export/d2/d2.go (98.6%)</option>
+				
+				<option value="file1">github.com/hovsep/fmesh-hub/export/dot/config.go (75.0%)</option>
+				
+				<option value="file2">github.com/hovsep/fmesh-hub/export/dot/dot.go (94.2%)</option>
+				
+				<option value="file3">github.com/hovsep/fmesh-hub/export/internal/cmd/showcase/main.go (0.0%)</option>
+				
+				<option value="file4">github.com/hovsep/fmesh-hub/export/internal/doc/doc.go (97.3%)</option>
+				
+				<option value="file5">github.com/hovsep/fmesh-hub/export/json/json.go (100.0%)</option>
+				
+				<option value="file6">github.com/hovsep/fmesh-hub/export/mermaid/mermaid.go (98.8%)</option>
+				
+				<option value="file7">github.com/hovsep/fmesh-hub/export/plantuml/plantuml.go (98.8%)</option>
+				
+				<option value="file8">github.com/hovsep/fmesh-hub/export/three/three.go (97.4%)</option>
+				
+				<option value="file9">github.com/hovsep/fmesh-hub/export/yaml/yaml.go (88.2%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">not covered</span>
+				<span class="cov8">covered</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">// Package d2 provides [Exporter], which exports an fmesh mesh as D2 diagram
+// source: the structure, or the structure in the state of one cycle with
+// components colored by their activation result.
+package d2
+
+import (
+        "fmt"
+        "strings"
+
+        "github.com/hovsep/fmesh"
+        "github.com/hovsep/fmesh-hub/export"
+        "github.com/hovsep/fmesh/component"
+        "github.com/hovsep/fmesh/cycle"
+        "github.com/hovsep/fmesh/port"
+)
+
+var _ export.Exporter = (*Exporter)(nil)
+
+// defaultColors returns a fresh copy of the default stroke colors of a
+// component in a cycle diagram, by activation result.
+func defaultColors() map[component.ActivationResultCode]string {
+        <span class="cov8" title="1">return map[component.ActivationResultCode]string{
+                component.ActivationCodeOK:                    "green",
+                component.ActivationCodeNoInput:               "gold",
+                component.ActivationCodeFailed:                "red",
+                component.ActivationCodePanicked:              "hotpink",
+                component.ActivationCodeWaitingForInputsClear: "blue",
+                component.ActivationCodeWaitingForInputsKeep:  "purple",
+</span>        }
+}
+
+// Exporter exports a mesh as D2 diagram source. It holds only its options,
+// so one value can export many meshes, also from an AfterCycle hook.
+type Exporter struct {
+        direction string
+        colors    map[component.ActivationResultCode]string
+}
+
+// Option configures an Exporter.
+type Option func(*Exporter)
+
+// WithDirection sets the diagram direction: "right" (the default), "left", "down" or "up".
+func WithDirection(direction string) Option {
+        <span class="cov8" title="1">return func(e *Exporter) </span>{ <span class="cov8" title="1">e.direction = direction }</span>
+}
+
+// WithResultColor sets the stroke color of a component in a cycle diagram when its
+// activation ended with code. Codes it does not name keep their default colors.
+func WithResultColor(code component.ActivationResultCode, color string) Option {
+        <span class="cov8" title="1">return func(e *Exporter) </span>{ <span class="cov8" title="1">e.colors[code] = color }</span>
+}
+
+// New returns an exporter with the given options. Export and ExportCycle
+// report an invalid option.
+func New(opts ...Option) *Exporter {
+        <span class="cov8" title="1">e := &amp;Exporter{direction: "right", colors: defaultColors()}
+        for _, opt := range opts </span>{
+                <span class="cov8" title="1">opt(e)
+</span>        }
+        <span class="cov8" title="1">return e</span>
+}
+
+// Export returns the mesh structure as D2 source.
+func (e *Exporter) Export(fm *fmesh.FMesh) ([]byte, error) {
+        <span class="cov8" title="1">return e.render(fm, nil)
+</span>}
+
+// ExportCycle returns the mesh as D2 source in the state of cycle c, with
+// components colored by their activation result. A component with no result
+// in c had no input.
+func (e *Exporter) ExportCycle(fm *fmesh.FMesh, c *cycle.Cycle) ([]byte, error) {
+        <span class="cov8" title="1">if c == nil </span>{
+                <span class="cov8" title="1">return nil, export.ErrNilCycle
+</span>        }
+        <span class="cov8" title="1">return e.render(fm, c)</span>
+}
+
+// validate rejects options that would produce an invalid diagram.
+func (e *Exporter) validate() error {
+        <span class="cov8" title="1">switch e.direction </span>{
+        case "up", "down", "left", "right":
+                <span class="cov8" title="1">return nil</span>
+        default:
+                <span class="cov8" title="1">return fmt.Errorf("d2: unknown direction %q", e.direction)</span>
+        }
+}
+
+func (e *Exporter) render(fm *fmesh.FMesh, activationCycle *cycle.Cycle) ([]byte, error) {
+        <span class="cov8" title="1">if fm == nil </span>{
+                <span class="cov8" title="1">return nil, export.ErrNilMesh
+</span>        }
+        <span class="cov8" title="1">if err := e.validate(); err != nil </span>{
+                <span class="cov8" title="1">return nil, err
+</span>        }
+        <span class="cov8" title="1">b := &amp;diagramBuilder{exporter: e, cycle: activationCycle, ports: make(map[*port.Port]string)}
+        if err := fm.Walk(b); err != nil </span>{
+                <span class="cov8" title="1">return nil, err
+</span>        }
+        <span class="cov8" title="1">b.closeContainer()
+        return []byte(b.out.String()), nil</span>
+}
+
+// diagramBuilder writes D2 source from a walk. Keys are generated in walk
+// order, so they are stable and never depend on user-chosen names, which only
+// appear as quoted labels.
+type diagramBuilder struct {
+        exporter *Exporter
+        cycle    *cycle.Cycle
+
+        out           strings.Builder
+        nodes         int
+        component     string // key of the component visited last
+        containerOpen bool
+        ports         map[*port.Port]string // port -&gt; "component.port" key path
+}
+
+func (b *diagramBuilder) nextID(prefix string) string {
+        <span class="cov8" title="1">b.nodes++
+        return fmt.Sprintf("%s%d", prefix, b.nodes)
+</span>}
+
+func (b *diagramBuilder) VisitMesh(fm *fmesh.FMesh) error {
+        <span class="cov8" title="1">title := fm.Name()
+        if b.cycle != nil </span>{
+                <span class="cov8" title="1">title = fmt.Sprintf("%s — cycle %d", title, b.cycle.Number())
+</span>        }
+        <span class="cov8" title="1">if fm.Description() != "" </span>{
+                <span class="cov8" title="1">fmt.Fprintf(&amp;b.out, "# %s\n", oneLine(fm.Description()))
+</span>        }
+        <span class="cov8" title="1">fmt.Fprintf(&amp;b.out, "direction: %s\n", b.exporter.direction)
+        fmt.Fprintf(&amp;b.out, "title: %s {\n  near: top-center\n  shape: text\n  style.font-size: 24\n}\n", quote(title))
+        return nil</span>
+}
+
+func (b *diagramBuilder) VisitComponent(c *component.Component) error {
+        <span class="cov8" title="1">b.closeContainer()
+        b.component = b.nextID("c")
+</span>
+        <span class="cov8" title="1">label := c.Name()
+        if c.Description() != "" </span>{
+                <span class="cov8" title="1">label += "\n" + oneLine(c.Description())
+</span>        }
+        <span class="cov8" title="1">fmt.Fprintf(&amp;b.out, "%s: %s {\n", b.component, quote(label))
+        b.containerOpen = true
+</span>
+        <span class="cov8" title="1">if b.cycle != nil </span>{
+                <span class="cov8" title="1">result := b.cycle.ActivationResults().ByName(c.Name())
+                code := component.ActivationCodeNoInput // no result means the component had no input
+                if result != nil </span>{
+                        <span class="cov8" title="1">code = result.Code()
+</span>                }
+                <span class="cov8" title="1">if color, ok := b.exporter.colors[code]; ok </span>{
+                        <span class="cov8" title="1">fmt.Fprintf(&amp;b.out, "  style.stroke: %s\n  style.stroke-width: 3\n", quote(color))
+</span>                }
+                <span class="cov8" title="1">if result != nil &amp;&amp; result.Err() != nil </span>{
+                        <span class="cov8" title="1">fmt.Fprintf(&amp;b.out, "  %s: %s {shape: callout}\n", b.nextID("e"), quote(result.Err().Error()))
+</span>                }
+        }
+        <span class="cov8" title="1">return nil</span>
+}
+
+func (b *diagramBuilder) VisitPort(_ *component.Component, p *port.Port) error {
+        <span class="cov8" title="1">id := b.nextID("p")
+        b.ports[p] = b.component + "." + id
+        fmt.Fprintf(&amp;b.out, "  %s: %s {shape: oval}\n", id, quote(p.Name()))
+        return nil
+</span>}
+
+func (b *diagramBuilder) VisitPipe(from, to *port.Port) error {
+        <span class="cov8" title="1">b.closeContainer()
+        fromKey, ok := b.ports[from]
+        if !ok </span>{
+                <span class="cov0" title="0">return fmt.Errorf("pipe source port %q is not in the mesh", from.Name())
+</span>        }
+        <span class="cov8" title="1">toKey, ok := b.ports[to]
+        if !ok </span>{
+                <span class="cov8" title="1">return fmt.Errorf("pipe destination port %q is not in the mesh", to.Name())
+</span>        }
+        <span class="cov8" title="1">fmt.Fprintf(&amp;b.out, "%s -&gt; %s\n", fromKey, toKey)
+        return nil</span>
+}
+
+func (b *diagramBuilder) closeContainer() {
+        <span class="cov8" title="1">if b.containerOpen </span>{
+                <span class="cov8" title="1">b.out.WriteString("}\n")
+                b.containerOpen = false
+</span>        }
+}
+
+// quoter escapes the characters that end or alter a D2 double-quoted string:
+// a backslash, a double quote, and "$", which starts a substitution.
+var quoter = strings.NewReplacer(`\`, `\\`, `"`, `\"`, `$`, `\$`, "\n", `\n`)
+
+// quote makes a D2 double-quoted string. Whitespace runs in each line
+// collapse to one space; a newline in s stays a line break in the label.
+func quote(s string) string {
+        <span class="cov8" title="1">lines := strings.Split(s, "\n")
+        for i, line := range lines </span>{
+                <span class="cov8" title="1">lines[i] = oneLine(line)
+</span>        }
+        <span class="cov8" title="1">return `"` + quoter.Replace(strings.Join(lines, "\n")) + `"`</span>
+}
+
+func oneLine(s string) string {
+        <span class="cov8" title="1">return strings.Join(strings.Fields(s), " ")
+</span>}
+</pre>
+		
+		<pre class="file" id="file1" style="display: none">package dot
+
+import (
+        "maps"
+
+        fmeshcomponent "github.com/hovsep/fmesh/component"
+)
+
+type attributesMap map[string]string
+
+const (
+        attrColor    = "color"
+        attrPenwidth = "penwidth"
+        attrShape    = "shape"
+        attrStyle    = "style"
+)
+
+// Element names a part of the drawing that WithAttrs styles.
+type Element int
+
+// Drawing elements.
+const (
+        Graph          Element = iota // the whole graph
+        Component                     // a component's cluster
+        ComponentNodes                // defaults for every node inside a component's cluster
+        ComponentNode                 // the node standing for the component itself
+        ErrorNode                     // the activation-error node of a cycle graph
+        Port                          // a port node
+        Pipe                          // a pipe edge
+        Legend                        // the legend cluster
+        LegendNode                    // the legend's text node
+)
+
+// style is the rendering configuration. Options change it one piece at a time
+// on top of defaultStyle, so an option never resets what it does not mention.
+type style struct {
+        attrs          map[Element]attributesMap
+        resultAttrs    map[fmeshcomponent.ActivationResultCode]attributesMap
+        componentLabel string
+}
+
+func defaultStyle() *style {
+        <span class="cov8" title="1">return &amp;style{
+                attrs: map[Element]attributesMap{
+                        Graph: {
+                                "layout":  "dot",
+                                "splines": "ortho",
+                        },
+                        Component: {
+                                attrStyle:    "rounded",
+                                attrColor:    "black",
+                                "margin":     "20",
+                                attrPenwidth: "5",
+                        },
+                        ComponentNodes: {
+                                "fontname":   "Courier New",
+                                "width":      "1.0",
+                                "height":     "1.0",
+                                attrPenwidth: "2.5",
+                                attrStyle:    "filled",
+                        },
+                        ComponentNode: {
+                                attrShape: "rect",
+                                attrColor: "#9dddea",
+                                attrStyle: "filled",
+                        },
+                        Port: {
+                                attrShape: "circle",
+                        },
+                        Pipe: {
+                                "minlen":     "3",
+                                attrPenwidth: "2",
+                                attrColor:    "#e437ea",
+                        },
+                        Legend: {
+                                attrStyle:   "dashed,filled",
+                                "fillcolor": "#e2c6fc",
+                        },
+                        LegendNode: {
+                                attrShape:  "plaintext",
+                                attrColor:  "green",
+                                "fontname": "Courier New",
+                        },
+                },
+                resultAttrs: map[fmeshcomponent.ActivationResultCode]attributesMap{
+                        fmeshcomponent.ActivationCodeOK:                    {attrColor: "green"},
+                        fmeshcomponent.ActivationCodeNoInput:               {attrColor: "yellow"},
+                        fmeshcomponent.ActivationCodeFailed:                {attrColor: "red"},
+                        fmeshcomponent.ActivationCodePanicked:              {attrColor: "pink"},
+                        fmeshcomponent.ActivationCodeWaitingForInputsClear: {attrColor: "blue"},
+                        fmeshcomponent.ActivationCodeWaitingForInputsKeep:  {attrColor: "purple"},
+                },
+                componentLabel: "𝑓",
+</span>        }
+}
+
+// merge sets attrs over the current ones for a key, creating the map if needed.
+func merge[K comparable](m map[K]attributesMap, key K, attrs map[string]string) {
+        <span class="cov8" title="1">if m[key] == nil </span>{
+                <span class="cov0" title="0">m[key] = attributesMap{}
+</span>        }
+        <span class="cov8" title="1">maps.Copy(m[key], attrs)</span>
+}
+
+const legendHTML = `
+        &lt;table border="0" cellborder="0" cellspacing="10"&gt;
+                        {{ if .meshDescription }}
+                        &lt;tr&gt;
+                                &lt;td&gt;Description:&lt;/td&gt;&lt;td&gt;{{ .meshDescription }}&lt;/td&gt;
+                        &lt;/tr&gt;
+                        {{ end }}
+                
+                        {{ if .hasCycle }}
+                        &lt;tr&gt;
+                                &lt;td&gt;Cycle:&lt;/td&gt;&lt;td&gt;{{ .cycleNumber }}&lt;/td&gt;
+                        &lt;/tr&gt;
+                        {{ end }}
+
+                        {{ if .stats }}
+                                {{ range .stats }}
+                                &lt;tr&gt;
+                                        &lt;td&gt;{{ .Name }}:&lt;/td&gt;&lt;td&gt;{{ .Value }}&lt;/td&gt;
+                                &lt;/tr&gt;
+                                {{ end }}
+                        {{ end }}
+        &lt;/table&gt;
+        `
+</pre>
+		
+		<pre class="file" id="file2" style="display: none">// Package dot provides [Exporter], which exports an fmesh mesh as a Graphviz
+// DOT graph: the structure, or the structure in the state of one cycle.
+package dot
+
+import (
+        "bytes"
+        "fmt"
+        "html/template"
+
+        "github.com/emicklei/dot"
+        "github.com/hovsep/fmesh"
+        "github.com/hovsep/fmesh-hub/export"
+        fmeshcomponent "github.com/hovsep/fmesh/component"
+        "github.com/hovsep/fmesh/cycle"
+        "github.com/hovsep/fmesh/port"
+)
+
+var _ export.Exporter = (*Exporter)(nil)
+
+// Exporter exports a mesh as a Graphviz DOT graph. It holds only its options,
+// so one value can export many meshes, also from an AfterCycle hook.
+type Exporter struct {
+        style *style
+}
+
+// Option configures an Exporter.
+type Option func(*Exporter)
+
+// WithAttrs sets Graphviz attributes on one element of the drawing, over the
+// defaults: attributes it does not name keep their default values.
+func WithAttrs(element Element, attrs map[string]string) Option {
+        <span class="cov8" title="1">return func(e *Exporter) </span>{ <span class="cov8" title="1">merge(e.style.attrs, element, attrs) }</span>
+}
+
+// WithResultAttrs sets attributes on a component's cluster in a cycle graph when
+// its activation ended with code, over the defaults (the colors).
+func WithResultAttrs(code fmeshcomponent.ActivationResultCode, attrs map[string]string) Option {
+        <span class="cov8" title="1">return func(e *Exporter) </span>{ <span class="cov8" title="1">merge(e.style.resultAttrs, code, attrs) }</span>
+}
+
+// WithComponentLabel sets the label of a component node whose component has no
+// description (default "𝑓").
+func WithComponentLabel(label string) Option {
+        <span class="cov8" title="1">return func(e *Exporter) </span>{ <span class="cov8" title="1">e.style.componentLabel = label }</span>
+}
+
+// New returns an exporter with the given options.
+func New(opts ...Option) *Exporter {
+        <span class="cov8" title="1">e := &amp;Exporter{style: defaultStyle()}
+        for _, opt := range opts </span>{
+                <span class="cov8" title="1">opt(e)
+</span>        }
+        <span class="cov8" title="1">return e</span>
+}
+
+// Export returns the mesh structure as a DOT graph. An empty mesh exports nothing.
+func (e *Exporter) Export(fm *fmesh.FMesh) ([]byte, error) {
+        <span class="cov8" title="1">return e.render(fm, nil)
+</span>}
+
+// ExportCycle returns the mesh as a DOT graph in the state of cycle c:
+// components are colored by their activation result and the legend shows the
+// cycle stats. A component with no result in c had no input. An empty mesh
+// exports nothing.
+func (e *Exporter) ExportCycle(fm *fmesh.FMesh, c *cycle.Cycle) ([]byte, error) {
+        <span class="cov8" title="1">if c == nil </span>{
+                <span class="cov8" title="1">return nil, export.ErrNilCycle
+</span>        }
+        <span class="cov8" title="1">return e.render(fm, c)</span>
+}
+
+// render draws the mesh, optionally in the state of one cycle.
+func (e *Exporter) render(fm *fmesh.FMesh, activationCycle *cycle.Cycle) ([]byte, error) {
+        <span class="cov8" title="1">if fm == nil </span>{
+                <span class="cov8" title="1">return nil, export.ErrNilMesh
+</span>        }
+        <span class="cov8" title="1">if fm.Components().IsEmpty() </span>{
+                <span class="cov8" title="1">return nil, nil
+</span>        }
+        <span class="cov8" title="1">b := &amp;graphBuilder{style: e.style, cycle: activationCycle, ports: make(map[*port.Port]dot.Node)}
+        if err := fm.Walk(b); err != nil </span>{
+                <span class="cov8" title="1">return nil, err
+</span>        }
+        <span class="cov8" title="1">buf := new(bytes.Buffer)
+        b.graph.Write(buf)
+        return buf.Bytes(), nil</span>
+}
+
+// graphBuilder draws a mesh from a walk. It keeps its own port-to-node map, so
+// the mesh itself is never touched.
+type graphBuilder struct {
+        style *style
+        cycle *cycle.Cycle
+
+        graph         *dot.Graph
+        subgraph      *dot.Graph // of the component visited last
+        componentNode dot.Node   // of the component visited last
+        ports         map[*port.Port]dot.Node
+}
+
+func (b *graphBuilder) VisitMesh(fm *fmesh.FMesh) error {
+        <span class="cov8" title="1">b.graph = dot.NewGraph(dot.Directed)
+        setAttrMap(&amp;b.graph.AttributesMap, b.style.attrs[Graph])
+        return b.addLegend(fm)
+</span>}
+
+func (b *graphBuilder) VisitComponent(c *fmeshcomponent.Component) error {
+        <span class="cov8" title="1">var result *fmeshcomponent.ActivationResult
+        if b.cycle != nil </span>{
+                <span class="cov8" title="1">result = b.cycle.ActivationResults().ByName(c.Name())
+</span>        }
+
+        <span class="cov8" title="1">b.subgraph = b.graph.Subgraph("id-subgraph-"+c.Name(), dot.ClusterOption{})
+        b.subgraph.NodeInitializer(func(n dot.Node) </span>{
+                <span class="cov8" title="1">setAttrMap(&amp;n.AttributesMap, b.style.attrs[ComponentNodes])
+</span>        })
+        <span class="cov8" title="1">setAttrMap(&amp;b.subgraph.AttributesMap, b.style.attrs[Component])
+        if b.cycle != nil </span>{
+                <span class="cov8" title="1">setAttrMap(&amp;b.subgraph.AttributesMap, b.style.resultAttrs[codeOf(result)])
+</span>        }
+        <span class="cov8" title="1">b.subgraph.Label(c.Name())
+</span>
+        <span class="cov8" title="1">label := b.style.componentLabel
+        if c.Description() != "" </span>{
+                <span class="cov8" title="1">label = c.Description()
+</span>        }
+        <span class="cov8" title="1">b.componentNode = b.subgraph.Node("id-" + c.Name())
+        setAttrMap(&amp;b.componentNode.AttributesMap, b.style.attrs[ComponentNode])
+        b.componentNode.Label(label).Attr("group", c.Name())
+</span>
+        <span class="cov8" title="1">if result != nil &amp;&amp; result.Err() != nil </span>{
+                <span class="cov0" title="0">errorNode := b.subgraph.Node("id-error-" + c.Name())
+                setAttrMap(&amp;errorNode.AttributesMap, b.style.attrs[ErrorNode])
+                errorNode.Label(result.Err().Error())
+                b.subgraph.Edge(b.componentNode, errorNode)
+</span>        }
+        <span class="cov8" title="1">return nil</span>
+}
+
+func (b *graphBuilder) VisitPort(c *fmeshcomponent.Component, p *port.Port) error {
+        <span class="cov8" title="1">node := b.subgraph.Node(portID(c.Name(), p)).Label(p.Name()).Attr("group", c.Name())
+        setAttrMap(&amp;node.AttributesMap, b.style.attrs[Port])
+        b.ports[p] = node
+</span>
+        <span class="cov8" title="1">if p.IsInput() </span>{
+                <span class="cov8" title="1">b.subgraph.Edge(node, b.componentNode)
+</span>        } else {
+                <span class="cov8" title="1">b.subgraph.Edge(b.componentNode, node)
+</span>        }
+        <span class="cov8" title="1">return nil</span>
+}
+
+func (b *graphBuilder) VisitPipe(from, to *port.Port) error {
+        <span class="cov8" title="1">fromNode, ok := b.ports[from]
+        if !ok </span>{
+                <span class="cov0" title="0">return fmt.Errorf("pipe source port %q is not in the mesh", from.Name())
+</span>        }
+        <span class="cov8" title="1">toNode, ok := b.ports[to]
+        if !ok </span>{
+                <span class="cov8" title="1">return fmt.Errorf("pipe destination port %q is not in the mesh", to.Name())
+</span>        }
+        <span class="cov8" title="1">edge := b.graph.Edge(fromNode, toNode)
+        setAttrMap(&amp;edge.AttributesMap, b.style.attrs[Pipe])
+        return nil</span>
+}
+
+// addLegend adds the mesh description and, for a cycle, its number and stats.
+func (b *graphBuilder) addLegend(fm *fmesh.FMesh) error {
+        <span class="cov8" title="1">subgraph := b.graph.Subgraph("id-legend", dot.ClusterOption{})
+        setAttrMap(&amp;subgraph.AttributesMap, b.style.attrs[Legend])
+        subgraph.Delete("label")
+</span>
+        <span class="cov8" title="1">data := map[string]any{
+                "meshDescription": fmt.Sprintf("A mesh with %d components", fm.Components().Len()),
+</span>        }
+        <span class="cov8" title="1">if fm.Description() != "" </span>{
+                <span class="cov8" title="1">data["meshDescription"] = fm.Description()
+</span>        }
+        <span class="cov8" title="1">if b.cycle != nil </span>{
+                <span class="cov8" title="1">data["hasCycle"] = true // the number alone hides cycle 0
+                data["cycleNumber"] = b.cycle.Number()
+                data["stats"] = cycleStats(fm, b.cycle)
+</span>        }
+
+        <span class="cov8" title="1">legend := new(bytes.Buffer)
+        if err := legendTemplate.Execute(legend, data); err != nil </span>{
+                <span class="cov0" title="0">return fmt.Errorf("failed to render legend: %w", err)
+</span>        }
+
+        <span class="cov8" title="1">node := subgraph.Node("legend-subgraph")
+        setAttrMap(&amp;node.AttributesMap, b.style.attrs[LegendNode])
+        node.Attr("label", dot.HTML(legend.String()))
+        return nil</span>
+}
+
+type statEntry struct {
+        Name  string
+        Value int
+}
+
+// statCodes lists every activation result code, in the order the legend shows them.
+var statCodes = []fmeshcomponent.ActivationResultCode{
+        fmeshcomponent.ActivationCodeOK,
+        fmeshcomponent.ActivationCodeNoInput,
+        fmeshcomponent.ActivationCodeFailed,
+        fmeshcomponent.ActivationCodePanicked,
+        fmeshcomponent.ActivationCodeWaitingForInputsClear,
+        fmeshcomponent.ActivationCodeWaitingForInputsKeep,
+}
+
+// cycleStats counts results per code. A cycle records no result for a
+// component without input, so those are counted as NoInput.
+func cycleStats(fm *fmesh.FMesh, c *cycle.Cycle) []statEntry {
+        <span class="cov8" title="1">counts := make(map[fmeshcomponent.ActivationResultCode]int, len(statCodes))
+        activated := 0
+        for comp := range fm.Components().All() </span>{
+                <span class="cov8" title="1">result := c.ActivationResults().ByName(comp.Name())
+                counts[codeOf(result)]++
+                if result != nil &amp;&amp; result.Activated() </span>{
+                        <span class="cov8" title="1">activated++
+</span>                }
+        }
+
+        <span class="cov8" title="1">stats := make([]statEntry, 0, 1+len(statCodes))
+        stats = append(stats, statEntry{Name: "Activated", Value: activated})
+        for _, code := range statCodes </span>{
+                <span class="cov8" title="1">stats = append(stats, statEntry{Name: code.String(), Value: counts[code]})
+</span>        }
+        <span class="cov8" title="1">return stats</span>
+}
+
+// codeOf treats a missing result as NoInput, which is what it means.
+func codeOf(result *fmeshcomponent.ActivationResult) fmeshcomponent.ActivationResultCode {
+        <span class="cov8" title="1">if result == nil </span>{
+                <span class="cov8" title="1">return fmeshcomponent.ActivationCodeNoInput
+</span>        }
+        <span class="cov8" title="1">return result.Code()</span>
+}
+
+// portID is a node ID unique across the graph.
+func portID(componentName string, p *port.Port) string {
+        <span class="cov8" title="1">direction := "out"
+        if p.IsInput() </span>{
+                <span class="cov8" title="1">direction = "in"
+</span>        }
+        <span class="cov8" title="1">return fmt.Sprintf("component/%s/%s/%s", componentName, direction, p.Name())</span>
+}
+
+// setAttrMap sets all attributes on target.
+func setAttrMap(target *dot.AttributesMap, attributes attributesMap) {
+        <span class="cov8" title="1">for name, value := range attributes </span>{
+                <span class="cov8" title="1">target.Attr(name, value)
+</span>        }
+}
+
+var legendTemplate = template.Must(template.New("legend").Parse(legendHTML))
+</pre>
+		
+		<pre class="file" id="file3" style="display: none">// Command showcase builds and runs an order-processing mesh, then writes its
+// graphs in one export format to a directory: static.&lt;ext&gt; and one
+// cycle-NNN.&lt;ext&gt; per cycle. CI renders them, so every change to an exporter
+// shows up as a picture.
+//
+// The mesh covers what an exporter has to draw: fan-out, fan-in, a component
+// that fails, and one that waits for inputs arriving in different cycles.
+package main
+
+import (
+        "context"
+        "errors"
+        "flag"
+        "fmt"
+        "maps"
+        "os"
+        "slices"
+        "strings"
+
+        "github.com/hovsep/fmesh"
+        "github.com/hovsep/fmesh-hub/export"
+        "github.com/hovsep/fmesh-hub/export/d2"
+        "github.com/hovsep/fmesh-hub/export/dot"
+        "github.com/hovsep/fmesh-hub/export/json"
+        "github.com/hovsep/fmesh-hub/export/mermaid"
+        "github.com/hovsep/fmesh-hub/export/plantuml"
+        "github.com/hovsep/fmesh-hub/export/three"
+        "github.com/hovsep/fmesh-hub/export/yaml"
+        "github.com/hovsep/fmesh/component"
+        "github.com/hovsep/fmesh/port"
+)
+
+// format is an export format: its file extension and its exporter.
+type format struct {
+        ext      string
+        exporter export.Exporter
+}
+
+var formats = map[string]format{
+        "dot":      {"dot", dot.New()},
+        "json":     {"json", json.New()},
+        "yaml":     {"yaml", yaml.New()},
+        "mermaid":  {"mmd", mermaid.New()},
+        "d2":       {"d2", d2.New()},
+        "plantuml": {"puml", plantuml.New()},
+        "three":    {"html", three.New()},
+}
+
+func main() {
+        <span class="cov0" title="0">names := slices.Sorted(maps.Keys(formats))
+        formatName := flag.String("format", "dot", "export format: "+strings.Join(names, ", "))
+        flag.Parse()
+        if flag.NArg() != 1 </span>{
+                <span class="cov0" title="0">fmt.Fprintln(os.Stderr, "usage: showcase [-format name] &lt;output dir&gt;")
+                os.Exit(2)
+</span>        }
+        <span class="cov0" title="0">f, ok := formats[*formatName]
+        if !ok </span>{
+                <span class="cov0" title="0">fmt.Fprintf(os.Stderr, "showcase: unknown format %q (want one of %s)\n", *formatName, strings.Join(names, ", "))
+                os.Exit(2)
+</span>        }
+        <span class="cov0" title="0">if err := run(f, flag.Arg(0)); err != nil </span>{
+                <span class="cov0" title="0">fmt.Fprintln(os.Stderr, "showcase:", err)
+                os.Exit(1)
+</span>        }
+}
+
+func run(f format, dir string) error {
+        <span class="cov0" title="0">fm, err := buildMesh()
+        if err != nil </span>{
+                <span class="cov0" title="0">return err
+</span>        }
+        <span class="cov0" title="0">if err = fm.ComponentByName("orders").InputByName("start").PutPayloads(true); err != nil </span>{
+                <span class="cov0" title="0">return err
+</span>        }
+        <span class="cov0" title="0">ri, err := fm.Run(context.Background())
+        if err != nil </span>{
+                <span class="cov0" title="0">return fmt.Errorf("run: %w", err)
+</span>        }
+
+        <span class="cov0" title="0">static, err := f.exporter.Export(fm)
+        if err != nil </span>{
+                <span class="cov0" title="0">return err
+</span>        }
+        <span class="cov0" title="0">cycles := slices.Collect(ri.Cycles.All())
+</span>
+        // The output dir is the caller's own argument; os.Root keeps every file
+        // inside it.
+        <span class="cov0" title="0">if err = os.MkdirAll(dir, 0o750); err != nil </span>{
+                <span class="cov0" title="0">return err
+</span>        }
+        <span class="cov0" title="0">root, err := os.OpenRoot(dir)
+        if err != nil </span>{
+                <span class="cov0" title="0">return err
+</span>        }
+        <span class="cov0" title="0">defer func() </span>{ <span class="cov0" title="0">_ = root.Close() }</span>()
+
+        <span class="cov0" title="0">if err = root.WriteFile("static."+f.ext, static, 0o600); err != nil </span>{
+                <span class="cov0" title="0">return err
+</span>        }
+        <span class="cov0" title="0">for i, c := range cycles </span>{
+                <span class="cov0" title="0">var graph []byte
+                if graph, err = f.exporter.ExportCycle(fm, c); err != nil </span>{
+                        <span class="cov0" title="0">return fmt.Errorf("cycle %d: %w", c.Number(), err)
+</span>                }
+                <span class="cov0" title="0">if err = root.WriteFile(fmt.Sprintf("cycle-%03d.%s", i+1, f.ext), graph, 0o600); err != nil </span>{
+                        <span class="cov0" title="0">return err
+</span>                }
+        }
+        <span class="cov0" title="0">fmt.Printf("wrote static.%s and %d cycle graphs to %s\n", f.ext, len(cycles), dir)
+        return nil</span>
+}
+
+var errNegativeAmount = errors.New("negative amount")
+
+// forward returns an activation function that sends every input signal,
+// transformed by fn, out of the named outputs.
+func forward(fn func(amount float64) float64, outputs ...string) component.ActivationFunc {
+        <span class="cov0" title="0">return func(_ context.Context, this *component.Component) error </span>{
+                <span class="cov0" title="0">for in := range this.Inputs().All() </span>{
+                        <span class="cov0" title="0">for amount := range in.Signals().Payloads() </span>{
+                                <span class="cov0" title="0">for _, out := range outputs </span>{
+                                        <span class="cov0" title="0">if err := this.OutputByName(out).PutPayloads(fn(amount.(float64))); err != nil </span>{
+                                                <span class="cov0" title="0">return err
+</span>                                        }
+                                }
+                        }
+                }
+                <span class="cov0" title="0">return nil</span>
+        }
+}
+
+func same(amount float64) float64 { <span class="cov0" title="0">return amount }</span>
+
+func buildMesh() (*fmesh.FMesh, error) {
+        <span class="cov0" title="0">var components []*component.Component
+        add := func(name, description string, opts ...component.Option) </span>{
+                <span class="cov0" title="0">c, err := component.New(name, append(opts, component.WithDescription(description))...)
+                if err != nil </span>{
+                        <span class="cov0" title="0">panic(err)</span> // static wiring: an error here is a bug in this file
+                }
+                <span class="cov0" title="0">components = append(components, c)</span>
+        }
+
+        <span class="cov0" title="0">add("orders", "emits a batch of orders",
+                component.WithInputs("start"), component.WithOutputs("order"),
+                component.WithActivationFunc(func(_ context.Context, this *component.Component) error </span>{
+                        <span class="cov0" title="0">return this.OutputByName("order").PutPayloads(12.0, 480.0, -5.0, 35.0, 900.0)
+</span>                }))
+        <span class="cov0" title="0">add("router", "routes orders by amount",
+                component.WithInputs("order"), component.WithOutputs("small", "large", "invalid"),
+                component.WithActivationFunc(func(_ context.Context, this *component.Component) error </span>{
+                        <span class="cov0" title="0">for amount := range this.InputByName("order").Signals().Payloads() </span>{
+                                <span class="cov0" title="0">out := "small"
+                                switch a := amount.(float64); </span>{
+                                case a &lt; 0:
+                                        <span class="cov0" title="0">out = "invalid"</span>
+                                case a &gt;= 100:
+                                        <span class="cov0" title="0">out = "large"</span>
+                                }
+                                <span class="cov0" title="0">if err := this.OutputByName(out).PutPayloads(amount); err != nil </span>{
+                                        <span class="cov0" title="0">return err
+</span>                                }
+                        }
+                        <span class="cov0" title="0">return nil</span>
+                }))
+        <span class="cov0" title="0">add("validator", "rejects invalid orders",
+                component.WithInputs("order"),
+                component.WithActivationFunc(func(context.Context, *component.Component) error </span>{
+                        <span class="cov0" title="0">return errNegativeAmount
+</span>                }))
+        <span class="cov0" title="0">add("small-handler", "packs small orders",
+                component.WithInputs("order"), component.WithOutputs("billing", "audit"),
+                component.WithActivationFunc(forward(same, "billing", "audit")))
+        add("large-handler", "packs large orders",
+                component.WithInputs("order"), component.WithOutputs("billing", "audit"),
+                component.WithActivationFunc(forward(same, "billing", "audit")))
+        add("tax", "adds 20% tax",
+                component.WithInputs("small", "large"), component.WithOutputs("tax"),
+                component.WithActivationFunc(forward(func(a float64) float64 </span>{ <span class="cov0" title="0">return a * 0.2 }</span>, "tax")))
+        <span class="cov0" title="0">add("shipping", "quotes shipping",
+                component.WithInputs("small", "large"), component.WithOutputs("quote"),
+                component.WithActivationFunc(forward(func(float64) float64 </span>{ <span class="cov0" title="0">return 7.5 }</span>, "quote")))
+        <span class="cov0" title="0">add("carrier", "confirms the quote one cycle later",
+                component.WithInputs("quote"), component.WithOutputs("shipping"),
+                component.WithActivationFunc(forward(same, "shipping")))
+        add("invoice", "waits for tax and shipping",
+                component.WithInputs("tax", "shipping"), component.WithOutputs("invoice"),
+                component.WithActivationFunc(func(_ context.Context, this *component.Component) error </span>{
+                        <span class="cov0" title="0">if !this.Inputs().AllHaveSignals() </span>{
+                                <span class="cov0" title="0">return component.ErrWaitKeepingInputs
+</span>                        }
+                        <span class="cov0" title="0">total := this.InputByName("tax").Signals().ReducePayloads(0.0, func(acc float64, p any) float64 </span>{ <span class="cov0" title="0">return acc + p.(float64) }</span>) +
+                                this.InputByName("shipping").Signals().ReducePayloads(0.0, func(acc float64, p any) float64 { <span class="cov0" title="0">return acc + p.(float64) }</span>)
+                        <span class="cov0" title="0">return this.OutputByName("invoice").PutPayloads(total)</span>
+                }))
+        <span class="cov0" title="0">add("audit", "logs every packed order",
+                component.WithInputs("small", "large"),
+                component.WithActivationFunc(func(context.Context, *component.Component) error </span>{ <span class="cov0" title="0">return nil }</span>))
+        <span class="cov0" title="0">add("printer", "prints invoices",
+                component.WithInputs("invoice"),
+                component.WithActivationFunc(func(context.Context, *component.Component) error </span>{ <span class="cov0" title="0">return nil }</span>))
+
+        <span class="cov0" title="0">fm, err := fmesh.New("order-processing",
+                fmesh.WithDescription("Order processing: fan-out, fan-in, an error and a wait"),
+                fmesh.WithErrorHandlingStrategy(fmesh.IgnoreAll))
+        if err != nil </span>{
+                <span class="cov0" title="0">return nil, err
+</span>        }
+        <span class="cov0" title="0">if err := fm.AddComponents(components...); err != nil </span>{
+                <span class="cov0" title="0">return nil, err
+</span>        }
+
+        <span class="cov0" title="0">byName := fm.ComponentByName
+        return fm, port.MultiPipe(
+                port.Pipe{From: byName("orders").OutputByName("order"), To: byName("router").InputByName("order")},
+                port.Pipe{From: byName("router").OutputByName("invalid"), To: byName("validator").InputByName("order")},
+                port.Pipe{From: byName("router").OutputByName("small"), To: byName("small-handler").InputByName("order")},
+                port.Pipe{From: byName("router").OutputByName("large"), To: byName("large-handler").InputByName("order")},
+                port.Pipe{From: byName("small-handler").OutputByName("billing"), To: byName("tax").InputByName("small")},
+                port.Pipe{From: byName("small-handler").OutputByName("billing"), To: byName("shipping").InputByName("small")},
+                port.Pipe{From: byName("large-handler").OutputByName("billing"), To: byName("tax").InputByName("large")},
+                port.Pipe{From: byName("large-handler").OutputByName("billing"), To: byName("shipping").InputByName("large")},
+                port.Pipe{From: byName("small-handler").OutputByName("audit"), To: byName("audit").InputByName("small")},
+                port.Pipe{From: byName("large-handler").OutputByName("audit"), To: byName("audit").InputByName("large")},
+                port.Pipe{From: byName("shipping").OutputByName("quote"), To: byName("carrier").InputByName("quote")},
+                port.Pipe{From: byName("tax").OutputByName("tax"), To: byName("invoice").InputByName("tax")},
+                port.Pipe{From: byName("carrier").OutputByName("shipping"), To: byName("invoice").InputByName("shipping")},
+                port.Pipe{From: byName("invoice").OutputByName("invoice"), To: byName("printer").InputByName("invoice")},
+        )</span>
+}
+</pre>
+		
+		<pre class="file" id="file4" style="display: none">// Package doc builds the documents that data-format exporters encode: the mesh
+// structure, and the structure with one cycle's results. Sharing these types
+// keeps every data format carrying the same fields.
+package doc
+
+import (
+        "github.com/hovsep/fmesh"
+        "github.com/hovsep/fmesh-hub/export"
+        "github.com/hovsep/fmesh/component"
+        "github.com/hovsep/fmesh/cycle"
+        "github.com/hovsep/fmesh/meta"
+        "github.com/hovsep/fmesh/port"
+)
+
+// Mesh is the structure of a mesh.
+type Mesh struct {
+        Name        string         `json:"name" yaml:"name"`
+        Description string         `json:"description,omitempty" yaml:"description,omitempty"`
+        Meta        map[string]any `json:"meta,omitempty" yaml:"meta,omitempty"`
+        Components  []Component    `json:"components" yaml:"components"`
+        Pipes       []Pipe         `json:"pipes" yaml:"pipes"`
+}
+
+// Component is one component with its ports.
+type Component struct {
+        Name        string         `json:"name" yaml:"name"`
+        Description string         `json:"description,omitempty" yaml:"description,omitempty"`
+        Meta        map[string]any `json:"meta,omitempty" yaml:"meta,omitempty"`
+        Inputs      []Port         `json:"inputs" yaml:"inputs"`
+        Outputs     []Port         `json:"outputs" yaml:"outputs"`
+}
+
+// Port is one input or output port.
+type Port struct {
+        Name        string         `json:"name" yaml:"name"`
+        Description string         `json:"description,omitempty" yaml:"description,omitempty"`
+        Meta        map[string]any `json:"meta,omitempty" yaml:"meta,omitempty"`
+}
+
+// Pipe connects an output port to an input port.
+type Pipe struct {
+        From Endpoint `json:"from" yaml:"from"`
+        To   Endpoint `json:"to" yaml:"to"`
+}
+
+// Endpoint names a port and the component it belongs to.
+type Endpoint struct {
+        Component string `json:"component" yaml:"component"`
+        Port      string `json:"port" yaml:"port"`
+}
+
+// Cycle is the structure plus one result per component, in component name
+// order.
+type Cycle struct {
+        Number  int      `json:"number" yaml:"number"`
+        Mesh    Mesh     `json:"mesh" yaml:"mesh"`
+        Results []Result `json:"results" yaml:"results"`
+}
+
+// Result is how one component's activation ended in a cycle.
+type Result struct {
+        Component string   `json:"component" yaml:"component"`
+        Code      string   `json:"code" yaml:"code"`
+        Activated bool     `json:"activated" yaml:"activated"`
+        Errors    []string `json:"errors,omitempty" yaml:"errors,omitempty"`
+}
+
+// Structure walks fm into a Mesh. A nil mesh is export.ErrNilMesh.
+func Structure(fm *fmesh.FMesh) (Mesh, error) {
+        <span class="cov8" title="1">if fm == nil </span>{
+                <span class="cov8" title="1">return Mesh{}, export.ErrNilMesh
+</span>        }
+        <span class="cov8" title="1">b := &amp;builder{}
+        if err := fm.Walk(b); err != nil </span>{
+                <span class="cov0" title="0">return Mesh{}, err
+</span>        }
+        <span class="cov8" title="1">return b.mesh, nil</span>
+}
+
+// CycleOf returns the structure of fm with the results of c. A nil mesh is
+// export.ErrNilMesh, and a nil cycle export.ErrNilCycle.
+func CycleOf(fm *fmesh.FMesh, c *cycle.Cycle) (Cycle, error) {
+        <span class="cov8" title="1">if c == nil </span>{
+                <span class="cov8" title="1">return Cycle{}, export.ErrNilCycle
+</span>        }
+        <span class="cov8" title="1">mesh, err := Structure(fm)
+        if err != nil </span>{
+                <span class="cov8" title="1">return Cycle{}, err
+</span>        }
+        <span class="cov8" title="1">doc := Cycle{Number: c.Number(), Mesh: mesh, Results: make([]Result, 0, len(mesh.Components))}
+        for _, comp := range mesh.Components </span>{
+                <span class="cov8" title="1">doc.Results = append(doc.Results, resultOf(comp.Name, c.ActivationResults().ByName(comp.Name)))
+</span>        }
+        <span class="cov8" title="1">return doc, nil</span>
+}
+
+// resultOf treats a missing result as NoInput, which is what it means.
+func resultOf(name string, ar *component.ActivationResult) Result {
+        <span class="cov8" title="1">if ar == nil </span>{
+                <span class="cov8" title="1">return Result{Component: name, Code: component.ActivationCodeNoInput.String()}
+</span>        }
+        <span class="cov8" title="1">r := Result{Component: name, Code: ar.Code().String(), Activated: ar.Activated()}
+        for _, err := range ar.Errors() </span>{
+                <span class="cov8" title="1">r.Errors = append(r.Errors, err.Error())
+</span>        }
+        <span class="cov8" title="1">return r</span>
+}
+
+// builder assembles a Mesh from a walk.
+type builder struct {
+        mesh Mesh
+}
+
+func (b *builder) VisitMesh(fm *fmesh.FMesh) error {
+        <span class="cov8" title="1">b.mesh = Mesh{
+                Name:        fm.Name(),
+                Description: fm.Description(),
+                Meta:        metaOf(fm.Meta()),
+                Components:  []Component{},
+                Pipes:       []Pipe{},
+</span>        }
+        <span class="cov8" title="1">return nil
+</span>}
+
+func (b *builder) VisitComponent(c *component.Component) error {
+        <span class="cov8" title="1">b.mesh.Components = append(b.mesh.Components, Component{
+                Name:        c.Name(),
+                Description: c.Description(),
+                Meta:        metaOf(c.Meta()),
+                Inputs:      []Port{},
+                Outputs:     []Port{},
+        })
+        return nil
+</span>}
+
+// VisitPort adds the port to the component visited last: Walk visits a
+// component's ports right after the component.
+func (b *builder) VisitPort(_ *component.Component, p *port.Port) error {
+        <span class="cov8" title="1">c := &amp;b.mesh.Components[len(b.mesh.Components)-1]
+        exported := Port{Name: p.Name(), Description: p.Description(), Meta: metaOf(p.Meta())}
+        if p.IsInput() </span>{
+                <span class="cov8" title="1">c.Inputs = append(c.Inputs, exported)
+</span>        } else {
+                <span class="cov8" title="1">c.Outputs = append(c.Outputs, exported)
+</span>        }
+        <span class="cov8" title="1">return nil</span>
+}
+
+func (b *builder) VisitPipe(from, to *port.Port) error {
+        <span class="cov8" title="1">b.mesh.Pipes = append(b.mesh.Pipes, Pipe{From: endpointOf(from), To: endpointOf(to)})
+        return nil
+</span>}
+
+func endpointOf(p *port.Port) Endpoint {
+        <span class="cov8" title="1">return Endpoint{Component: p.ComponentName(), Port: p.Name()}
+</span>}
+
+// metaOf returns nil for an empty store, so omitempty drops it.
+func metaOf(m *meta.Meta) map[string]any {
+        <span class="cov8" title="1">if m.IsEmpty() </span>{
+                <span class="cov8" title="1">return nil
+</span>        }
+        <span class="cov8" title="1">return m.All()</span>
+}
+</pre>
+		
+		<pre class="file" id="file5" style="display: none">// Package json exports a mesh as indented JSON: its structure, or its state
+// in one cycle. Unmarshal the output into Mesh or Cycle to read it back.
+package json
+
+import (
+        stdjson "encoding/json"
+
+        "github.com/hovsep/fmesh"
+        "github.com/hovsep/fmesh-hub/export"
+        "github.com/hovsep/fmesh-hub/export/internal/doc"
+        "github.com/hovsep/fmesh/cycle"
+)
+
+var _ export.Exporter = (*Exporter)(nil)
+
+// Exporter exports a mesh as indented JSON. It has no options and no state, so
+// one value can be reused.
+type Exporter struct{}
+
+// New returns the JSON exporter.
+func New() *Exporter {
+        <span class="cov8" title="1">return &amp;Exporter{}
+</span>}
+
+// The document types.
+type (
+        // Mesh is the document Export produces.
+        Mesh = doc.Mesh
+        // Component is one component with its ports.
+        Component = doc.Component
+        // Port is one input or output port.
+        Port = doc.Port
+        // Pipe connects an output port to an input port.
+        Pipe = doc.Pipe
+        // Endpoint names a port and the component it belongs to.
+        Endpoint = doc.Endpoint
+        // Cycle is the document ExportCycle produces: the structure plus one
+        // result per component, in component name order.
+        Cycle = doc.Cycle
+        // Result is how one component's activation ended in a cycle.
+        Result = doc.Result
+)
+
+// Export returns the mesh structure as indented JSON, shaped as Mesh. A nil
+// mesh is export.ErrNilMesh.
+func (e *Exporter) Export(fm *fmesh.FMesh) ([]byte, error) {
+        <span class="cov8" title="1">mesh, err := doc.Structure(fm)
+        if err != nil </span>{
+                <span class="cov8" title="1">return nil, err
+</span>        }
+        <span class="cov8" title="1">return stdjson.MarshalIndent(mesh, "", "  ")</span>
+}
+
+// ExportCycle returns the structure and the results of c as indented JSON,
+// shaped as Cycle. A nil mesh is export.ErrNilMesh, and a nil cycle
+// export.ErrNilCycle.
+func (e *Exporter) ExportCycle(fm *fmesh.FMesh, c *cycle.Cycle) ([]byte, error) {
+        <span class="cov8" title="1">cyc, err := doc.CycleOf(fm, c)
+        if err != nil </span>{
+                <span class="cov8" title="1">return nil, err
+</span>        }
+        <span class="cov8" title="1">return stdjson.MarshalIndent(cyc, "", "  ")</span>
+}
+</pre>
+		
+		<pre class="file" id="file6" style="display: none">// Package mermaid provides [Exporter], which exports an fmesh mesh as a
+// Mermaid flowchart: the structure, or the structure in the state of one cycle
+// with components colored by their activation result.
+package mermaid
+
+import (
+        "fmt"
+        "strconv"
+        "strings"
+
+        "github.com/hovsep/fmesh"
+        "github.com/hovsep/fmesh-hub/export"
+        "github.com/hovsep/fmesh/component"
+        "github.com/hovsep/fmesh/cycle"
+        "github.com/hovsep/fmesh/port"
+)
+
+var _ export.Exporter = (*Exporter)(nil)
+
+// defaultColors returns a fresh copy of the default stroke colors of a
+// component in a cycle chart, by activation result.
+func defaultColors() map[component.ActivationResultCode]string {
+        <span class="cov8" title="1">return map[component.ActivationResultCode]string{
+                component.ActivationCodeOK:                    "green",
+                component.ActivationCodeNoInput:               "gold",
+                component.ActivationCodeFailed:                "red",
+                component.ActivationCodePanicked:              "hotpink",
+                component.ActivationCodeWaitingForInputsClear: "blue",
+                component.ActivationCodeWaitingForInputsKeep:  "purple",
+</span>        }
+}
+
+// Exporter exports a mesh as a Mermaid flowchart. It holds only its options,
+// so one value can export many meshes, also from an AfterCycle hook.
+type Exporter struct {
+        direction string
+        colors    map[component.ActivationResultCode]string
+}
+
+// Option configures an Exporter.
+type Option func(*Exporter)
+
+// WithDirection sets the flowchart direction: "LR" (the default), "RL", "TB" or "BT".
+func WithDirection(direction string) Option {
+        <span class="cov8" title="1">return func(e *Exporter) </span>{ <span class="cov8" title="1">e.direction = direction }</span>
+}
+
+// WithResultColor sets the stroke color of a component in a cycle chart when its
+// activation ended with code. Codes it does not name keep their default colors.
+func WithResultColor(code component.ActivationResultCode, color string) Option {
+        <span class="cov8" title="1">return func(e *Exporter) </span>{ <span class="cov8" title="1">e.colors[code] = color }</span>
+}
+
+// New returns an exporter with the given options. Export and ExportCycle
+// report an invalid option.
+func New(opts ...Option) *Exporter {
+        <span class="cov8" title="1">e := &amp;Exporter{direction: "LR", colors: defaultColors()}
+        for _, opt := range opts </span>{
+                <span class="cov8" title="1">opt(e)
+</span>        }
+        <span class="cov8" title="1">return e</span>
+}
+
+// Export returns the mesh structure as Mermaid flowchart source.
+func (e *Exporter) Export(fm *fmesh.FMesh) ([]byte, error) {
+        <span class="cov8" title="1">return e.render(fm, nil)
+</span>}
+
+// ExportCycle returns the mesh as Mermaid flowchart source in the state of
+// cycle c, with components colored by their activation result. A component
+// with no result in c had no input.
+func (e *Exporter) ExportCycle(fm *fmesh.FMesh, c *cycle.Cycle) ([]byte, error) {
+        <span class="cov8" title="1">if c == nil </span>{
+                <span class="cov8" title="1">return nil, export.ErrNilCycle
+</span>        }
+        <span class="cov8" title="1">return e.render(fm, c)</span>
+}
+
+// validate rejects options that would produce an invalid chart.
+func (e *Exporter) validate() error {
+        <span class="cov8" title="1">switch e.direction </span>{
+        case "LR", "RL", "TB", "BT":
+                <span class="cov8" title="1">return nil</span>
+        default:
+                <span class="cov8" title="1">return fmt.Errorf("mermaid: unknown direction %q", e.direction)</span>
+        }
+}
+
+func (e *Exporter) render(fm *fmesh.FMesh, activationCycle *cycle.Cycle) ([]byte, error) {
+        <span class="cov8" title="1">if fm == nil </span>{
+                <span class="cov8" title="1">return nil, export.ErrNilMesh
+</span>        }
+        <span class="cov8" title="1">if err := e.validate(); err != nil </span>{
+                <span class="cov8" title="1">return nil, err
+</span>        }
+        <span class="cov8" title="1">b := &amp;chartBuilder{exporter: e, cycle: activationCycle, ports: make(map[*port.Port]string)}
+        if err := fm.Walk(b); err != nil </span>{
+                <span class="cov8" title="1">return nil, err
+</span>        }
+        <span class="cov8" title="1">b.closeSubgraph()
+        return []byte(b.out.String()), nil</span>
+}
+
+// chartBuilder writes a flowchart from a walk. Node IDs are generated in walk
+// order, so they are stable and never depend on user-chosen names.
+type chartBuilder struct {
+        exporter *Exporter
+        cycle    *cycle.Cycle
+
+        out          strings.Builder
+        nodes        int
+        component    string // node ID of the component visited last
+        subgraphOpen bool
+        ports        map[*port.Port]string
+}
+
+func (b *chartBuilder) nextID(prefix string) string {
+        <span class="cov8" title="1">b.nodes++
+        return fmt.Sprintf("%s%d", prefix, b.nodes)
+</span>}
+
+func (b *chartBuilder) VisitMesh(fm *fmesh.FMesh) error {
+        <span class="cov8" title="1">title := fm.Name()
+        if b.cycle != nil </span>{
+                <span class="cov8" title="1">title = fmt.Sprintf("%s — cycle %d", title, b.cycle.Number())
+</span>        }
+        <span class="cov8" title="1">fmt.Fprintf(&amp;b.out, "---\ntitle: %s\n---\nflowchart %s\n", quoteTitle(title), b.exporter.direction)
+        if fm.Description() != "" </span>{
+                <span class="cov8" title="1">fmt.Fprintf(&amp;b.out, "  %%%% %s\n", oneLine(fm.Description()))
+</span>        }
+        <span class="cov8" title="1">return nil</span>
+}
+
+func (b *chartBuilder) VisitComponent(c *component.Component) error {
+        <span class="cov8" title="1">b.closeSubgraph()
+        subgraph := b.nextID("s")
+        b.component = b.nextID("c")
+</span>
+        <span class="cov8" title="1">label := c.Name()
+        if c.Description() != "" </span>{
+                <span class="cov8" title="1">label = c.Description()
+</span>        }
+        <span class="cov8" title="1">fmt.Fprintf(&amp;b.out, "  subgraph %s[%s]\n", subgraph, quote(c.Name()))
+        fmt.Fprintf(&amp;b.out, "    %s[%s]\n", b.component, quote(label))
+        b.subgraphOpen = true
+</span>
+        <span class="cov8" title="1">if b.cycle != nil </span>{
+                <span class="cov8" title="1">result := b.cycle.ActivationResults().ByName(c.Name())
+                code := component.ActivationCodeNoInput // no result means the component had no input
+                if result != nil </span>{
+                        <span class="cov8" title="1">code = result.Code()
+</span>                }
+                <span class="cov8" title="1">if color, ok := b.exporter.colors[code]; ok </span>{
+                        <span class="cov8" title="1">fmt.Fprintf(&amp;b.out, "    style %s stroke:%s,stroke-width:3px\n", subgraph, color)
+</span>                }
+                <span class="cov8" title="1">if result != nil &amp;&amp; result.Err() != nil </span>{
+                        <span class="cov8" title="1">errorNode := b.nextID("e")
+                        fmt.Fprintf(&amp;b.out, "    %s -.- %s&gt;%s]\n", b.component, errorNode, quote(errorText(result)))
+</span>                }
+        }
+        <span class="cov8" title="1">return nil</span>
+}
+
+func (b *chartBuilder) VisitPort(_ *component.Component, p *port.Port) error {
+        <span class="cov8" title="1">id := b.nextID("p")
+        b.ports[p] = id
+        fmt.Fprintf(&amp;b.out, "    %s((%s))\n", id, quote(p.Name()))
+        if p.IsInput() </span>{
+                <span class="cov8" title="1">fmt.Fprintf(&amp;b.out, "    %s --&gt; %s\n", id, b.component)
+</span>        } else {
+                <span class="cov8" title="1">fmt.Fprintf(&amp;b.out, "    %s --&gt; %s\n", b.component, id)
+</span>        }
+        <span class="cov8" title="1">return nil</span>
+}
+
+func (b *chartBuilder) VisitPipe(from, to *port.Port) error {
+        <span class="cov8" title="1">b.closeSubgraph()
+        fromID, ok := b.ports[from]
+        if !ok </span>{
+                <span class="cov0" title="0">return fmt.Errorf("pipe source port %q is not in the mesh", from.Name())
+</span>        }
+        <span class="cov8" title="1">toID, ok := b.ports[to]
+        if !ok </span>{
+                <span class="cov8" title="1">return fmt.Errorf("pipe destination port %q is not in the mesh", to.Name())
+</span>        }
+        <span class="cov8" title="1">fmt.Fprintf(&amp;b.out, "  %s ==&gt; %s\n", fromID, toID)
+        return nil</span>
+}
+
+func (b *chartBuilder) closeSubgraph() {
+        <span class="cov8" title="1">if b.subgraphOpen </span>{
+                <span class="cov8" title="1">b.out.WriteString("  end\n")
+                b.subgraphOpen = false
+</span>        }
+}
+
+// labeler keeps a label literal: a raw quote ends it early, and "&lt;" or "&gt;"
+// can be read as HTML.
+var labeler = strings.NewReplacer(`"`, "#quot;", "&lt;", "#lt;", "&gt;", "#gt;")
+
+// quote makes a Mermaid string label; the result is one line.
+func quote(s string) string {
+        <span class="cov8" title="1">return `"` + labeler.Replace(oneLine(s)) + `"`
+</span>}
+
+// quoteTitle makes a YAML double-quoted scalar for the front matter, where a
+// backslash starts an escape and Mermaid entities are not decoded.
+func quoteTitle(s string) string {
+        <span class="cov8" title="1">return strconv.Quote(oneLine(s))
+</span>}
+
+func oneLine(s string) string {
+        <span class="cov8" title="1">return strings.Join(strings.Fields(s), " ")
+</span>}
+
+// errorText joins a result's activation errors with "; ". The label is one
+// line, so the newlines of ActivationError would leave "e1 e2" ambiguous.
+func errorText(result *component.ActivationResult) string {
+        <span class="cov8" title="1">msgs := make([]string, 0, len(result.Errors()))
+        for _, err := range result.Errors() </span>{
+                <span class="cov8" title="1">msgs = append(msgs, err.Error())
+</span>        }
+        <span class="cov8" title="1">return strings.Join(msgs, "; ")</span>
+}
+</pre>
+		
+		<pre class="file" id="file7" style="display: none">// Package plantuml provides [Exporter], which exports an fmesh mesh as a
+// PlantUML component diagram: the structure, or the structure in the state of
+// one cycle with components colored by their activation result.
+package plantuml
+
+import (
+        "fmt"
+        "strings"
+
+        "github.com/hovsep/fmesh"
+        "github.com/hovsep/fmesh-hub/export"
+        "github.com/hovsep/fmesh/component"
+        "github.com/hovsep/fmesh/cycle"
+        "github.com/hovsep/fmesh/port"
+)
+
+var _ export.Exporter = (*Exporter)(nil)
+
+// defaultColors returns a fresh copy of the default border colors of a
+// component in a cycle diagram, by activation result.
+func defaultColors() map[component.ActivationResultCode]string {
+        <span class="cov8" title="1">return map[component.ActivationResultCode]string{
+                component.ActivationCodeOK:                    "green",
+                component.ActivationCodeNoInput:               "gold",
+                component.ActivationCodeFailed:                "red",
+                component.ActivationCodePanicked:              "hotpink",
+                component.ActivationCodeWaitingForInputsClear: "blue",
+                component.ActivationCodeWaitingForInputsKeep:  "purple",
+</span>        }
+}
+
+// Exporter exports a mesh as a PlantUML component diagram. It holds only its
+// options, so one value can export many meshes, also from an AfterCycle hook.
+type Exporter struct {
+        direction string
+        colors    map[component.ActivationResultCode]string
+}
+
+// Option configures an Exporter.
+type Option func(*Exporter)
+
+// WithDirection sets the layout direction: "left to right" (the default) or "top to bottom".
+func WithDirection(direction string) Option {
+        <span class="cov8" title="1">return func(e *Exporter) </span>{ <span class="cov8" title="1">e.direction = direction }</span>
+}
+
+// WithResultColor sets the border color of a component in a cycle diagram when
+// its activation ended with code. color is a PlantUML color name ("teal") or a
+// hex code ("#00AA00"). Codes it does not name keep their default colors.
+func WithResultColor(code component.ActivationResultCode, color string) Option {
+        <span class="cov8" title="1">return func(e *Exporter) </span>{ <span class="cov8" title="1">e.colors[code] = color }</span>
+}
+
+// New returns an exporter with the given options. Export and ExportCycle
+// report an invalid option.
+func New(opts ...Option) *Exporter {
+        <span class="cov8" title="1">e := &amp;Exporter{direction: "left to right", colors: defaultColors()}
+        for _, opt := range opts </span>{
+                <span class="cov8" title="1">opt(e)
+</span>        }
+        <span class="cov8" title="1">return e</span>
+}
+
+// Export returns the mesh structure as PlantUML source.
+func (e *Exporter) Export(fm *fmesh.FMesh) ([]byte, error) {
+        <span class="cov8" title="1">return e.render(fm, nil)
+</span>}
+
+// ExportCycle returns the mesh as PlantUML source in the state of cycle c,
+// with components colored by their activation result. A component with no
+// result in c had no input.
+func (e *Exporter) ExportCycle(fm *fmesh.FMesh, c *cycle.Cycle) ([]byte, error) {
+        <span class="cov8" title="1">if c == nil </span>{
+                <span class="cov8" title="1">return nil, export.ErrNilCycle
+</span>        }
+        <span class="cov8" title="1">return e.render(fm, c)</span>
+}
+
+// validate rejects options that would produce an invalid diagram.
+func (e *Exporter) validate() error {
+        <span class="cov8" title="1">switch e.direction </span>{
+        case "left to right", "top to bottom":
+                <span class="cov8" title="1">return nil</span>
+        default:
+                <span class="cov8" title="1">return fmt.Errorf("plantuml: unknown direction %q", e.direction)</span>
+        }
+}
+
+func (e *Exporter) render(fm *fmesh.FMesh, activationCycle *cycle.Cycle) ([]byte, error) {
+        <span class="cov8" title="1">if fm == nil </span>{
+                <span class="cov8" title="1">return nil, export.ErrNilMesh
+</span>        }
+        <span class="cov8" title="1">if err := e.validate(); err != nil </span>{
+                <span class="cov8" title="1">return nil, err
+</span>        }
+        <span class="cov8" title="1">b := &amp;diagramBuilder{exporter: e, cycle: activationCycle, ports: make(map[*port.Port]string)}
+        if err := fm.Walk(b); err != nil </span>{
+                <span class="cov8" title="1">return nil, err
+</span>        }
+        <span class="cov8" title="1">b.closeComponent()
+        b.out.WriteString("@enduml\n")
+        return []byte(b.out.String()), nil</span>
+}
+
+// diagramBuilder writes a diagram from a walk. Aliases are generated in walk
+// order, so they are stable and never depend on user-chosen names.
+type diagramBuilder struct {
+        exporter *Exporter
+        cycle    *cycle.Cycle
+
+        out       strings.Builder
+        nodes     int
+        component string // alias of the open component block, "" when none is open
+        note      string // error note of the open component, written after its block
+        ports     map[*port.Port]string
+}
+
+func (b *diagramBuilder) nextID(prefix string) string {
+        <span class="cov8" title="1">b.nodes++
+        return fmt.Sprintf("%s%d", prefix, b.nodes)
+</span>}
+
+func (b *diagramBuilder) VisitMesh(fm *fmesh.FMesh) error {
+        <span class="cov8" title="1">title := fm.Name()
+        if b.cycle != nil </span>{
+                <span class="cov8" title="1">title = fmt.Sprintf("%s — cycle %d", title, b.cycle.Number())
+</span>        }
+        <span class="cov8" title="1">fmt.Fprintf(&amp;b.out, "@startuml\ntitle %s\n%s direction\n", escape(title), b.exporter.direction)
+        if fm.Description() != "" </span>{
+                <span class="cov8" title="1">fmt.Fprintf(&amp;b.out, "' %s\n", oneLine(fm.Description()))
+</span>        }
+        <span class="cov8" title="1">return nil</span>
+}
+
+func (b *diagramBuilder) VisitComponent(c *component.Component) error {
+        <span class="cov8" title="1">b.closeComponent()
+        b.component = b.nextID("c")
+</span>
+        <span class="cov8" title="1">label := escape(c.Name())
+        if c.Description() != "" </span>{
+                <span class="cov8" title="1">label += `\n` + escape(c.Description())
+</span>        }
+        <span class="cov8" title="1">style := ""
+        if b.cycle != nil </span>{
+                <span class="cov8" title="1">result := b.cycle.ActivationResults().ByName(c.Name())
+                code := component.ActivationCodeNoInput // no result means the component had no input
+                if result != nil </span>{
+                        <span class="cov8" title="1">code = result.Code()
+</span>                }
+                <span class="cov8" title="1">if color, ok := b.exporter.colors[code]; ok </span>{
+                        // PlantUML takes a hex line color without its leading "#".
+                        <span class="cov8" title="1">style = fmt.Sprintf(" #line:%s;line.bold", strings.TrimPrefix(color, "#"))
+</span>                }
+                <span class="cov8" title="1">if result != nil &amp;&amp; result.Err() != nil </span>{
+                        <span class="cov8" title="1">b.note = escape(errorText(result))
+</span>                }
+        }
+        <span class="cov8" title="1">fmt.Fprintf(&amp;b.out, "component \"%s\" as %s%s {\n", label, b.component, style)
+        return nil</span>
+}
+
+func (b *diagramBuilder) VisitPort(_ *component.Component, p *port.Port) error {
+        <span class="cov8" title="1">id := b.nextID("p")
+        b.ports[p] = id
+        kind := "portout"
+        if p.IsInput() </span>{
+                <span class="cov8" title="1">kind = "portin"
+</span>        }
+        <span class="cov8" title="1">fmt.Fprintf(&amp;b.out, "  %s \"%s\" as %s\n", kind, escape(p.Name()), id)
+        return nil</span>
+}
+
+func (b *diagramBuilder) VisitPipe(from, to *port.Port) error {
+        <span class="cov8" title="1">b.closeComponent()
+        fromID, ok := b.ports[from]
+        if !ok </span>{
+                <span class="cov0" title="0">return fmt.Errorf("pipe source port %q is not in the mesh", from.Name())
+</span>        }
+        <span class="cov8" title="1">toID, ok := b.ports[to]
+        if !ok </span>{
+                <span class="cov8" title="1">return fmt.Errorf("pipe destination port %q is not in the mesh", to.Name())
+</span>        }
+        <span class="cov8" title="1">fmt.Fprintf(&amp;b.out, "%s --&gt; %s\n", fromID, toID)
+        return nil</span>
+}
+
+// closeComponent ends the open component block and writes its error note.
+func (b *diagramBuilder) closeComponent() {
+        <span class="cov8" title="1">if b.component == "" </span>{
+                <span class="cov8" title="1">return
+</span>        }
+        <span class="cov8" title="1">b.out.WriteString("}\n")
+        if b.note != "" </span>{
+                <span class="cov8" title="1">fmt.Fprintf(&amp;b.out, "note bottom of %s : %s\n", b.component, b.note)
+</span>        }
+        <span class="cov8" title="1">b.component, b.note = "", ""</span>
+}
+
+// escaper keeps text literal: a raw quote ends a name, a backslash starts an
+// escape like \n, and "&lt;" starts markup. Unicode escapes print the character.
+var escaper = strings.NewReplacer(`\`, "&lt;U+005C&gt;", `"`, "&lt;U+0022&gt;", "&lt;", "&lt;U+003C&gt;")
+
+// escape makes text safe for a name, title or note; the result is one line.
+func escape(s string) string {
+        <span class="cov8" title="1">return escaper.Replace(oneLine(s))
+</span>}
+
+func oneLine(s string) string {
+        <span class="cov8" title="1">return strings.Join(strings.Fields(s), " ")
+</span>}
+
+// errorText joins a result's activation errors with "; ". The label is one
+// line, so the newlines of ActivationError would leave "e1 e2" ambiguous.
+func errorText(result *component.ActivationResult) string {
+        <span class="cov8" title="1">msgs := make([]string, 0, len(result.Errors()))
+        for _, err := range result.Errors() </span>{
+                <span class="cov8" title="1">msgs = append(msgs, err.Error())
+</span>        }
+        <span class="cov8" title="1">return strings.Join(msgs, "; ")</span>
+}
+</pre>
+		
+		<pre class="file" id="file8" style="display: none">// Package three provides [Exporter], which exports an fmesh mesh as a walkable
+// 3D scene: one HTML file in which components are buildings, ports are sockets
+// on their walls and pipes are cables between them. The page draws the scene
+// with Three.js, loaded from a CDN. ExportCycle colors each building by its
+// activation result in one cycle.
+package three
+
+import (
+        _ "embed"
+        "encoding/json"
+        "fmt"
+        "html"
+        "math"
+        "strings"
+
+        "github.com/hovsep/fmesh"
+        "github.com/hovsep/fmesh-hub/export"
+        "github.com/hovsep/fmesh/component"
+        "github.com/hovsep/fmesh/cycle"
+        "github.com/hovsep/fmesh/port"
+)
+
+var _ export.Exporter = (*Exporter)(nil)
+
+const (
+        defaultSpacing = 28.0
+        // minSpacing leaves room to walk between two neighboring buildings.
+        minSpacing = 16.0
+)
+
+// viewer is the HTML page. render fills in __FMESH_TITLE__ and __FMESH_SCENE__.
+//
+//go:embed viewer.html
+var viewer string
+
+// defaultColors returns a fresh copy of the default colors of a building in a
+// cycle scene, by activation result.
+func defaultColors() map[component.ActivationResultCode]string {
+        <span class="cov8" title="1">return map[component.ActivationResultCode]string{
+                component.ActivationCodeOK:                    "#38d996",
+                component.ActivationCodeNoInput:               "#8795a8",
+                component.ActivationCodeFailed:                "#ff5d68",
+                component.ActivationCodePanicked:              "#ff5dba",
+                component.ActivationCodeWaitingForInputsClear: "#5baaff",
+                component.ActivationCodeWaitingForInputsKeep:  "#b48cff",
+</span>        }
+}
+
+// Exporter exports a mesh as a walkable 3D scene in one HTML file. It holds
+// only its options, so one value can export many meshes, also from an
+// AfterCycle hook.
+type Exporter struct {
+        spacing float64
+        colors  map[component.ActivationResultCode]string
+}
+
+// Option configures an Exporter.
+type Option func(*Exporter)
+
+// WithSpacing sets the distance between the centers of neighboring buildings:
+// 28 by default. A building is 8 wide, and the spacing must be at least 16 so
+// there is room to walk between buildings.
+func WithSpacing(spacing float64) Option {
+        <span class="cov8" title="1">return func(e *Exporter) </span>{ <span class="cov8" title="1">e.spacing = spacing }</span>
+}
+
+// WithResultColor sets the color of a building in a cycle scene when its
+// activation ended with code: a CSS color name or "#rrggbb". Codes it does not
+// name keep their default colors.
+func WithResultColor(code component.ActivationResultCode, color string) Option {
+        <span class="cov8" title="1">return func(e *Exporter) </span>{ <span class="cov8" title="1">e.colors[code] = color }</span>
+}
+
+// New returns an exporter with the given options. Export and ExportCycle
+// report an invalid option.
+func New(opts ...Option) *Exporter {
+        <span class="cov8" title="1">e := &amp;Exporter{spacing: defaultSpacing, colors: defaultColors()}
+        for _, opt := range opts </span>{
+                <span class="cov8" title="1">opt(e)
+</span>        }
+        <span class="cov8" title="1">return e</span>
+}
+
+// Export returns the mesh structure as an HTML page with a walkable 3D scene.
+func (e *Exporter) Export(fm *fmesh.FMesh) ([]byte, error) {
+        <span class="cov8" title="1">return e.render(fm, nil)
+</span>}
+
+// ExportCycle returns the scene in the state of cycle c, with buildings colored
+// by their activation result. A component with no result in c had no input.
+func (e *Exporter) ExportCycle(fm *fmesh.FMesh, c *cycle.Cycle) ([]byte, error) {
+        <span class="cov8" title="1">if c == nil </span>{
+                <span class="cov8" title="1">return nil, export.ErrNilCycle
+</span>        }
+        <span class="cov8" title="1">return e.render(fm, c)</span>
+}
+
+// validate rejects options that would produce an unusable scene.
+func (e *Exporter) validate() error {
+        <span class="cov8" title="1">if math.IsNaN(e.spacing) || math.IsInf(e.spacing, 0) || e.spacing &lt; minSpacing </span>{
+                <span class="cov8" title="1">return fmt.Errorf("three: spacing must be a finite number of at least %v, got %v", minSpacing, e.spacing)
+</span>        }
+        <span class="cov8" title="1">return nil</span>
+}
+
+// scene is the data the page draws. It is embedded in the page as JSON.
+type scene struct {
+        Name        string     `json:"name"`
+        Description string     `json:"description,omitempty"`
+        Cycle       int        `json:"cycle,omitempty"`
+        Spacing     float64    `json:"spacing"`
+        Components  []building `json:"components"`
+        Pipes       []cable    `json:"pipes"`
+}
+
+// building is one component, placed on the ground at (X, Z).
+type building struct {
+        ID          string   `json:"id"`
+        Name        string   `json:"name"`
+        Description string   `json:"description,omitempty"`
+        X           float64  `json:"x"`
+        Z           float64  `json:"z"`
+        Inputs      []socket `json:"inputs"`
+        Outputs     []socket `json:"outputs"`
+        Status      string   `json:"status,omitempty"` // activation result in a cycle scene
+        Color       string   `json:"color,omitempty"`  // empty: the page's structure color
+        Error       string   `json:"error,omitempty"`
+}
+
+type socket struct {
+        ID   string `json:"id"`
+        Name string `json:"name"`
+}
+
+// cable is a pipe between two sockets, by socket ID.
+type cable struct {
+        From string `json:"from"`
+        To   string `json:"to"`
+}
+
+func (e *Exporter) render(fm *fmesh.FMesh, activationCycle *cycle.Cycle) ([]byte, error) {
+        <span class="cov8" title="1">if fm == nil </span>{
+                <span class="cov8" title="1">return nil, export.ErrNilMesh
+</span>        }
+        <span class="cov8" title="1">if err := e.validate(); err != nil </span>{
+                <span class="cov8" title="1">return nil, err
+</span>        }
+        <span class="cov8" title="1">b := &amp;sceneBuilder{
+                exporter: e,
+                cycle:    activationCycle,
+                ports:    make(map[*port.Port]string),
+                scene:    scene{Spacing: e.spacing, Components: []building{}, Pipes: []cable{}},
+</span>        }
+        <span class="cov8" title="1">if err := fm.Walk(b); err != nil </span>{
+                <span class="cov8" title="1">return nil, err
+</span>        }
+        <span class="cov8" title="1">b.layout()
+</span>
+        // encoding/json escapes '&lt;', '&gt;' and '&amp;', so no name can close the script
+        // element that holds the scene.
+        <span class="cov8" title="1">data, err := json.Marshal(b.scene)
+        if err != nil </span>{
+                <span class="cov0" title="0">return nil, fmt.Errorf("three: encode scene: %w", err)
+</span>        }
+        <span class="cov8" title="1">title := fm.Name()
+        if activationCycle != nil </span>{
+                <span class="cov8" title="1">title = fmt.Sprintf("%s — cycle %d", title, activationCycle.Number())
+</span>        }
+        <span class="cov8" title="1">page := strings.NewReplacer(
+                "__FMESH_TITLE__", html.EscapeString(title),
+                "__FMESH_SCENE__", string(data),
+        ).Replace(viewer)
+        return []byte(page), nil</span>
+}
+
+// sceneBuilder collects the scene from a walk. IDs are generated in walk
+// order, so they are stable and never depend on user-chosen names.
+type sceneBuilder struct {
+        exporter *Exporter
+        cycle    *cycle.Cycle
+
+        scene      scene
+        components int
+        sockets    int
+        ports      map[*port.Port]string // port -&gt; socket ID
+}
+
+// layout places the buildings on a square grid centered on the origin, in
+// walk order.
+func (b *sceneBuilder) layout() {
+        <span class="cov8" title="1">n := len(b.scene.Components)
+        if n == 0 </span>{
+                <span class="cov8" title="1">return
+</span>        }
+        <span class="cov8" title="1">spacing := b.scene.Spacing
+        cols := int(math.Ceil(math.Sqrt(float64(n))))
+        rows := (n + cols - 1) / cols
+        offsetX := float64(cols-1) * spacing / 2
+        offsetZ := float64(rows-1) * spacing / 2
+        for i := range b.scene.Components </span>{
+                <span class="cov8" title="1">b.scene.Components[i].X = float64(i%cols)*spacing - offsetX
+                b.scene.Components[i].Z = float64(i/cols)*spacing - offsetZ
+</span>        }
+}
+
+func (b *sceneBuilder) VisitMesh(fm *fmesh.FMesh) error {
+        <span class="cov8" title="1">b.scene.Name = fm.Name()
+        b.scene.Description = fm.Description()
+        if b.cycle != nil </span>{
+                <span class="cov8" title="1">b.scene.Cycle = b.cycle.Number()
+</span>        }
+        <span class="cov8" title="1">return nil</span>
+}
+
+func (b *sceneBuilder) VisitComponent(c *component.Component) error {
+        <span class="cov8" title="1">b.components++
+        bld := building{
+                ID:          fmt.Sprintf("c%d", b.components),
+                Name:        c.Name(),
+                Description: c.Description(),
+                Inputs:      []socket{},
+                Outputs:     []socket{},
+</span>        }
+        <span class="cov8" title="1">if b.cycle != nil </span>{
+                <span class="cov8" title="1">result := b.cycle.ActivationResults().ByName(c.Name())
+                code := component.ActivationCodeNoInput // no result means the component had no input
+                if result != nil </span>{
+                        <span class="cov8" title="1">code = result.Code()
+                        if result.Err() != nil </span>{
+                                <span class="cov8" title="1">bld.Error = result.Err().Error()
+</span>                        }
+                }
+                <span class="cov8" title="1">bld.Status = code.String()
+                bld.Color = b.exporter.colors[code]</span>
+        }
+        <span class="cov8" title="1">b.scene.Components = append(b.scene.Components, bld)
+        return nil</span>
+}
+
+// VisitPort adds a socket to the building visited last: a walk visits a
+// component's ports right after the component.
+func (b *sceneBuilder) VisitPort(_ *component.Component, p *port.Port) error {
+        <span class="cov8" title="1">b.sockets++
+        s := socket{ID: fmt.Sprintf("p%d", b.sockets), Name: p.Name()}
+        b.ports[p] = s.ID
+        last := &amp;b.scene.Components[len(b.scene.Components)-1]
+        if p.IsInput() </span>{
+                <span class="cov8" title="1">last.Inputs = append(last.Inputs, s)
+</span>        } else {
+                <span class="cov8" title="1">last.Outputs = append(last.Outputs, s)
+</span>        }
+        <span class="cov8" title="1">return nil</span>
+}
+
+func (b *sceneBuilder) VisitPipe(from, to *port.Port) error {
+        <span class="cov8" title="1">fromID, ok := b.ports[from]
+        if !ok </span>{
+                <span class="cov0" title="0">return fmt.Errorf("pipe source port %q is not in the mesh", from.Name())
+</span>        }
+        <span class="cov8" title="1">toID, ok := b.ports[to]
+        if !ok </span>{
+                <span class="cov8" title="1">return fmt.Errorf("pipe destination port %q is not in the mesh", to.Name())
+</span>        }
+        <span class="cov8" title="1">b.scene.Pipes = append(b.scene.Pipes, cable{From: fromID, To: toID})
+        return nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file9" style="display: none">// Package yaml exports a mesh as YAML: its structure, or its state in one
+// cycle. It encodes the module's shared data documents; unmarshal the output
+// into Mesh or Cycle to read it back.
+package yaml
+
+import (
+        "bytes"
+
+        goyaml "go.yaml.in/yaml/v3"
+
+        "github.com/hovsep/fmesh"
+        "github.com/hovsep/fmesh-hub/export"
+        "github.com/hovsep/fmesh-hub/export/internal/doc"
+        "github.com/hovsep/fmesh/cycle"
+)
+
+var _ export.Exporter = (*Exporter)(nil)
+
+// Exporter exports a mesh as YAML with a two-space indent. It has no options
+// and no state, so one value can be reused.
+type Exporter struct{}
+
+// New returns the YAML exporter.
+func New() *Exporter {
+        <span class="cov8" title="1">return &amp;Exporter{}
+</span>}
+
+// The document types.
+type (
+        // Mesh is the document Export produces.
+        Mesh = doc.Mesh
+        // Component is one component with its ports.
+        Component = doc.Component
+        // Port is one input or output port.
+        Port = doc.Port
+        // Pipe connects an output port to an input port.
+        Pipe = doc.Pipe
+        // Endpoint names a port and the component it belongs to.
+        Endpoint = doc.Endpoint
+        // Cycle is the document ExportCycle produces: the structure plus one
+        // result per component, in component name order.
+        Cycle = doc.Cycle
+        // Result is how one component's activation ended in a cycle.
+        Result = doc.Result
+)
+
+// Export returns the mesh structure as YAML, shaped as Mesh. A nil mesh is
+// export.ErrNilMesh.
+func (e *Exporter) Export(fm *fmesh.FMesh) ([]byte, error) {
+        <span class="cov8" title="1">mesh, err := doc.Structure(fm)
+        if err != nil </span>{
+                <span class="cov8" title="1">return nil, err
+</span>        }
+        <span class="cov8" title="1">return encode(mesh)</span>
+}
+
+// ExportCycle returns the structure and the results of c as YAML, shaped as
+// Cycle. A nil mesh is export.ErrNilMesh, and a nil cycle export.ErrNilCycle.
+func (e *Exporter) ExportCycle(fm *fmesh.FMesh, c *cycle.Cycle) ([]byte, error) {
+        <span class="cov8" title="1">cyc, err := doc.CycleOf(fm, c)
+        if err != nil </span>{
+                <span class="cov8" title="1">return nil, err
+</span>        }
+        <span class="cov8" title="1">return encode(cyc)</span>
+}
+
+// encode writes v with a two-space indent. Map keys (metadata) come out
+// sorted, so the output is deterministic.
+func encode(v any) ([]byte, error) {
+        <span class="cov8" title="1">var buf bytes.Buffer
+        enc := goyaml.NewEncoder(&amp;buf)
+        enc.SetIndent(2)
+        if err := enc.Encode(v); err != nil </span>{
+                <span class="cov0" title="0">return nil, err
+</span>        }
+        <span class="cov8" title="1">if err := enc.Close(); err != nil </span>{
+                <span class="cov0" title="0">return nil, err
+</span>        }
+        <span class="cov8" title="1">return buf.Bytes(), nil</span>
+}
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>
