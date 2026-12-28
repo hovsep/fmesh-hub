@@ -1,5 +1,5 @@
-github.com/emicklei/dot v1.11.1 h1:pJGzp1UWD4HRFwedCkxQss+UHYbptCMzvyRy1EdCf/k=
-github.com/emicklei/dot v1.11.1/go.mod h1:DeV7GvQtIw4h2u73RKBkkFdvVAz0D9fzeJrgPW6gy/s=
+github.com/emicklei/dot v1.11.2 h1:I+YvwdgE6+hkkqr7fNXgUOPTZGsY3rKTpwI+7GEJn54=
+github.com/emicklei/dot v1.11.2/go.mod h1:DeV7GvQtIw4h2u73RKBkkFdvVAz0D9fzeJrgPW6gy/s=
 github.com/hovsep/fmesh v1.19.0 h1:Ao/YKMzN0NgT19E/ydhpAIZSsc2eLPTL1DS60thwUug=
 github.com/hovsep/fmesh v1.19.0/go.mod h1:IeonBF8hlLAk0N/ksL1sAyNw3DvkJrWoBsexvcqA6xI=
 github.com/stretchr/testify v1.12.1 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWDWE=
