@@ -1,0 +1,343 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>cron: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">github.com/hovsep/fmesh-hub/plugins/cron/cron.go (100.0%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">not covered</span>
+				<span class="cov8">covered</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">package cron
+
+import (
+        "context"
+        "errors"
+        "fmt"
+        "slices"
+
+        "github.com/hovsep/fmesh"
+)
+
+// PluginName is the name the plugin registers under.
+const PluginName = "cron"
+
+// ErrInvalidSchedule is wrapped by every error fmesh.New returns for a bad or reused schedule.
+var ErrInvalidSchedule = errors.New("invalid schedule")
+
+// Job is the work a schedule runs. It gets the run context and the current
+// cycle. An error fails the cycle like any failing BeforeCycle or AfterCycle
+// hook: the run stops and returns it.
+type Job func(ctx context.Context, c *fmesh.CycleContext) error
+
+// phase is where in a cycle a job runs.
+type phase int
+
+const (
+        before phase = iota // BeforeCycle: before the cycle's activations
+        after               // AfterCycle: after the activations, before the drain
+)
+
+// Option configures one schedule.
+type Option func(*Schedule)
+
+// WithOffset sets the first cycle an [Every] schedule fires on. The default is
+// the interval itself: Every(10) fires on 10, 20, 30; Every(10, WithOffset(1))
+// on 1, 11, 21.
+func WithOffset(cycle int) Option {
+        <span class="cov8" title="1">return func(s *Schedule) </span>{ <span class="cov8" title="1">s.offset, s.offsetSet = cycle, true }</span>
+}
+
+// WithTimes stops the schedule after its job has run n times in one run (n is
+// at least 1). A run whose job failed counts.
+func WithTimes(n int) Option {
+        <span class="cov8" title="1">return func(s *Schedule) </span>{ <span class="cov8" title="1">s.times, s.timesSet = n, true }</span>
+}
+
+// WithAfterCycle runs the job after the cycle's activations, before the drain,
+// instead of before the activations. Use it to observe a cycle, not to feed
+// one: the drain clears the inputs of every component that activated in the
+// cycle, so signals put there are lost.
+func WithAfterCycle() Option {
+        <span class="cov8" title="1">return func(s *Schedule) </span>{ <span class="cov8" title="1">s.phase = after }</span>
+}
+
+// Schedule is one job and the cycles it runs on. Build it with [Every], [At]
+// or [When].
+type Schedule struct {
+        name      string
+        job       Job
+        due       func(cycle int) bool
+        offset    int
+        offsetSet bool
+        times     int
+        timesSet  bool
+        phase     phase
+        fired     int
+        owner     *cron
+        err       error
+}
+
+// Every runs job on every n-th cycle of a run, starting at cycle n, or at the
+// cycle given by [WithOffset].
+func Every(n int, job Job, opts ...Option) *Schedule {
+        <span class="cov8" title="1">s := newSchedule(fmt.Sprintf("every %d", n), job, opts)
+        if !s.offsetSet </span>{
+                <span class="cov8" title="1">s.offset = n
+</span>        }
+        <span class="cov8" title="1">if n &lt; 1 </span>{
+                <span class="cov8" title="1">s.fail("interval must be at least 1")
+</span>        }
+        <span class="cov8" title="1">if s.offset &lt; 1 </span>{
+                <span class="cov8" title="1">s.fail(fmt.Sprintf("offset %d must be at least 1", s.offset))
+</span>        }
+        <span class="cov8" title="1">s.due = func(cycle int) bool </span>{
+                <span class="cov8" title="1">return cycle &gt;= s.offset &amp;&amp; (cycle-s.offset)%n == 0
+</span>        }
+        <span class="cov8" title="1">return s</span>
+}
+
+// At runs job on the listed cycles of a run.
+func At(cycles []int, job Job, opts ...Option) *Schedule {
+        <span class="cov8" title="1">set := slices.Clone(cycles)
+        s := newSchedule(fmt.Sprintf("at %v", set), job, opts)
+        if len(set) == 0 </span>{
+                <span class="cov8" title="1">s.fail("no cycles")
+</span>        }
+        <span class="cov8" title="1">for _, c := range set </span>{
+                <span class="cov8" title="1">if c &lt; 1 </span>{
+                        <span class="cov8" title="1">s.fail(fmt.Sprintf("cycle %d must be at least 1", c))
+</span>                }
+        }
+        <span class="cov8" title="1">s.rejectOffset()
+        s.due = func(cycle int) bool </span>{ <span class="cov8" title="1">return slices.Contains(set, cycle) }</span>
+        <span class="cov8" title="1">return s</span>
+}
+
+// When runs job on every cycle for which due returns true.
+func When(due func(cycle int) bool, job Job, opts ...Option) *Schedule {
+        <span class="cov8" title="1">s := newSchedule("when", job, opts)
+        if due == nil </span>{
+                <span class="cov8" title="1">s.fail("nil predicate")
+</span>        }
+        <span class="cov8" title="1">s.rejectOffset()
+        s.due = due
+        return s</span>
+}
+
+func newSchedule(name string, job Job, opts []Option) *Schedule {
+        <span class="cov8" title="1">s := &amp;Schedule{name: name, job: job}
+        for _, opt := range opts </span>{
+                <span class="cov8" title="1">opt(s)
+</span>        }
+        <span class="cov8" title="1">if job == nil </span>{
+                <span class="cov8" title="1">s.fail("nil job")
+</span>        }
+        <span class="cov8" title="1">if s.timesSet &amp;&amp; s.times &lt; 1 </span>{
+                <span class="cov8" title="1">s.fail(fmt.Sprintf("WithTimes(%d) must be at least 1", s.times))
+</span>        }
+        <span class="cov8" title="1">return s</span>
+}
+
+// fail records the first problem only: like fmesh.New and component.New,
+// building fails fast on the first bad option.
+func (s *Schedule) fail(reason string) {
+        <span class="cov8" title="1">if s.err == nil </span>{
+                <span class="cov8" title="1">s.err = fmt.Errorf("%w: %s: %s", ErrInvalidSchedule, s.name, reason)
+</span>        }
+}
+
+func (s *Schedule) rejectOffset() {
+        <span class="cov8" title="1">if s.offsetSet </span>{
+                <span class="cov8" title="1">s.fail("WithOffset applies to Every only")
+</span>        }
+}
+
+// Fired reports how many times the job has run in the current or last run.
+func (s *Schedule) Fired() int { <span class="cov8" title="1">return s.fired }</span>
+
+func (s *Schedule) maybeRun(ctx context.Context, c *fmesh.CycleContext) error {
+        <span class="cov8" title="1">if s.timesSet &amp;&amp; s.fired &gt;= s.times </span>{
+                <span class="cov8" title="1">return nil
+</span>        }
+        <span class="cov8" title="1">if !s.due(c.Cycle.Number()) </span>{
+                <span class="cov8" title="1">return nil
+</span>        }
+        <span class="cov8" title="1">s.fired++
+        if err := s.job(ctx, c); err != nil </span>{
+                <span class="cov8" title="1">return fmt.Errorf("cron %s, cycle %d: %w", s.name, c.Cycle.Number(), err)
+</span>        }
+        <span class="cov8" title="1">return nil</span>
+}
+
+// cron is the mesh plugin [WithSchedules] adds.
+type cron struct {
+        schedules []*Schedule
+        // beforeFailed is the number of the cycle whose before phase failed: fmesh
+        // still runs AfterCycle for it, and the after phase skips it.
+        beforeFailed int
+        initialized  bool
+}
+
+var _ fmesh.Plugin = (*cron)(nil)
+
+// WithSchedules is a mesh option that runs the given schedules. Cycle numbers start
+// at 1 in every Run, and so does each schedule: WithTimes counts per run.
+//
+// Schedules that are due in the same cycle and phase run in the order given
+// here, and the first failing job ends the phase: later jobs of that cycle do
+// not run, nor does the after phase of a cycle whose before phase failed.
+//
+// A mesh holds one cron plugin, so pass every schedule in one WithSchedules.
+// The option and its schedules hold per-run counters, so each belongs to one
+// mesh: passing one to a second mesh fails that mesh's New.
+func WithSchedules(schedules ...*Schedule) fmesh.Option {
+        <span class="cov8" title="1">return fmesh.WithPlugins(&amp;cron{schedules: schedules})
+</span>}
+
+func (*cron) Name() string { <span class="cov8" title="1">return PluginName }</span>
+
+func (cr *cron) Init(fm *fmesh.FMesh) error {
+        <span class="cov8" title="1">if cr.initialized </span>{
+                <span class="cov8" title="1">return fmt.Errorf("%w: this WithSchedules option already belongs to another mesh", ErrInvalidSchedule)
+</span>        }
+        <span class="cov8" title="1">for _, s := range cr.schedules </span>{
+                <span class="cov8" title="1">switch </span>{
+                case s == nil:
+                        <span class="cov8" title="1">return fmt.Errorf("%w: nil schedule", ErrInvalidSchedule)</span>
+                case s.owner != nil:
+                        <span class="cov8" title="1">return fmt.Errorf("%w: %s: schedule already belongs to another WithSchedules option", ErrInvalidSchedule, s.name)</span>
+                case s.err != nil:
+                        <span class="cov8" title="1">return s.err</span>
+                }
+        }
+        <span class="cov8" title="1">for _, s := range cr.schedules </span>{
+                <span class="cov8" title="1">s.owner = cr
+</span>        }
+        <span class="cov8" title="1">cr.initialized = true
+</span>
+        <span class="cov8" title="1">return fm.SetupHooks(func(h *fmesh.Hooks) </span>{
+                <span class="cov8" title="1">h.BeforeRun(func(context.Context, *fmesh.FMesh) error </span>{
+                        <span class="cov8" title="1">for _, s := range cr.schedules </span>{
+                                <span class="cov8" title="1">s.fired = 0
+</span>                        }
+                        <span class="cov8" title="1">cr.beforeFailed = 0
+                        return nil</span>
+                })
+                <span class="cov8" title="1">h.BeforeCycle(cr.runPhase(before))
+                h.AfterCycle(cr.runPhase(after))</span>
+        })
+}
+
+func (cr *cron) runPhase(p phase) func(context.Context, *fmesh.CycleContext) error {
+        <span class="cov8" title="1">return func(ctx context.Context, c *fmesh.CycleContext) error </span>{
+                <span class="cov8" title="1">if p == after &amp;&amp; cr.beforeFailed == c.Cycle.Number() </span>{
+                        <span class="cov8" title="1">return nil
+</span>                }
+                <span class="cov8" title="1">for _, s := range cr.schedules </span>{
+                        <span class="cov8" title="1">if s.phase != p </span>{
+                                <span class="cov8" title="1">continue</span>
+                        }
+                        <span class="cov8" title="1">if err := s.maybeRun(ctx, c); err != nil </span>{
+                                <span class="cov8" title="1">if p == before </span>{
+                                        <span class="cov8" title="1">cr.beforeFailed = c.Cycle.Number()
+</span>                                }
+                                <span class="cov8" title="1">return err</span>
+                        }
+                }
+                <span class="cov8" title="1">return nil</span>
+        }
+}
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>

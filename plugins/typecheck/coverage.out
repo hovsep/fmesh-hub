@@ -1,0 +1,25 @@
+mode: set
+github.com/hovsep/fmesh-hub/plugins/typecheck/typecheck.go:28.2,29.23 2 1
+github.com/hovsep/fmesh-hub/plugins/typecheck/typecheck.go:30.3,31.1 1 1
+github.com/hovsep/fmesh-hub/plugins/typecheck/typecheck.go:32.2,33.52 1 1
+github.com/hovsep/fmesh-hub/plugins/typecheck/typecheck.go:37.42,37.68 1 1
+github.com/hovsep/fmesh-hub/plugins/typecheck/typecheck.go:46.2,46.24 1 1
+github.com/hovsep/fmesh-hub/plugins/typecheck/typecheck.go:46.26,46.45 1 1
+github.com/hovsep/fmesh-hub/plugins/typecheck/typecheck.go:56.2,58.35 1 1
+github.com/hovsep/fmesh-hub/plugins/typecheck/typecheck.go:59.4,61.1 2 1
+github.com/hovsep/fmesh-hub/plugins/typecheck/typecheck.go:63.2,63.27 1 1
+github.com/hovsep/fmesh-hub/plugins/typecheck/typecheck.go:64.3,65.1 1 1
+github.com/hovsep/fmesh-hub/plugins/typecheck/typecheck.go:66.2,66.10 1 1
+github.com/hovsep/fmesh-hub/plugins/typecheck/typecheck.go:70.2,70.36 1 1
+github.com/hovsep/fmesh-hub/plugins/typecheck/typecheck.go:71.3,72.35 2 1
+github.com/hovsep/fmesh-hub/plugins/typecheck/typecheck.go:73.4,73.12 1 1
+github.com/hovsep/fmesh-hub/plugins/typecheck/typecheck.go:75.3,75.25 1 1
+github.com/hovsep/fmesh-hub/plugins/typecheck/typecheck.go:76.4,76.12 1 1
+github.com/hovsep/fmesh-hub/plugins/typecheck/typecheck.go:78.3,79.21 2 1
+github.com/hovsep/fmesh-hub/plugins/typecheck/typecheck.go:80.4,81.1 1 1
+github.com/hovsep/fmesh-hub/plugins/typecheck/typecheck.go:82.3,88.1 1 1
+github.com/hovsep/fmesh-hub/plugins/typecheck/typecheck.go:90.2,90.12 1 1
+github.com/hovsep/fmesh-hub/plugins/typecheck/typecheck.go:105.2,106.1 1 1
+github.com/hovsep/fmesh-hub/plugins/typecheck/typecheck.go:115.32,115.51 1 1
+github.com/hovsep/fmesh-hub/plugins/typecheck/typecheck.go:121.2,121.47 1 1
+github.com/hovsep/fmesh-hub/plugins/typecheck/typecheck.go:122.3,123.1 1 1

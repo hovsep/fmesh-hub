@@ -1,0 +1,229 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>autowire: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">github.com/hovsep/fmesh-hub/plugins/autowire/autowire.go (100.0%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">not covered</span>
+				<span class="cov8">covered</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">package autowire
+
+import (
+        "context"
+        "fmt"
+
+        "github.com/hovsep/fmesh"
+        "github.com/hovsep/fmesh/component"
+        "github.com/hovsep/fmesh/port"
+)
+
+// WithPrefixed is a mesh option that wires an output to any input named
+// "&lt;prefix&gt;&lt;component&gt;_&lt;port&gt;".
+//
+// For example, WithPrefixed("metric_") wires component cpu's load output to an
+// input named "metric_cpu_load".
+func WithPrefixed(prefix string) fmesh.Option {
+        <span class="cov8" title="1">return with("prefixed:"+prefix, func(source *component.Component, output *port.Port) string </span>{
+                <span class="cov8" title="1">return fmt.Sprintf("%s%s_%s", prefix, source.Name(), output.Name())
+</span>        })
+}
+
+// WithBroadcast is a mesh option that wires every output named portName to
+// every input of the same name.
+func WithBroadcast(portName string) fmesh.Option {
+        <span class="cov8" title="1">return WithBroadcastAs(portName, portName)
+</span>}
+
+// WithBroadcastAs is a mesh option that wires every output named outputName to
+// every input named inputName.
+//
+// This is the clock case, where the two differ: a component emitting "tick"
+// feeds everything that declared an input called "time", including the
+// components added after it.
+func WithBroadcastAs(outputName, inputName string) fmesh.Option {
+        <span class="cov8" title="1">return with("broadcast:"+outputName+"-&gt;"+inputName, func(_ *component.Component, output *port.Port) string </span>{
+                <span class="cov8" title="1">if output.Name() != outputName </span>{
+                        <span class="cov8" title="1">return ""
+</span>                }
+                <span class="cov8" title="1">return inputName</span>
+        })
+}
+
+// WithRule is a mesh option that wires by a rule of your own: inputNameFor maps
+// a source component and one of its output ports to the input port name that
+// should receive it, and returns "" to decline. name tells rules apart on one
+// mesh; the plugin registers as "autowire:&lt;name&gt;".
+func WithRule(name string, inputNameFor func(source *component.Component, output *port.Port) string) fmesh.Option {
+        <span class="cov8" title="1">return with(name, inputNameFor)
+</span>}
+
+func with(name string, inputNameFor func(*component.Component, *port.Port) string) fmesh.Option {
+        <span class="cov8" title="1">return fmesh.WithPlugins(&amp;autowire{name: PluginPrefix + name, inputNameFor: inputNameFor})
+</span>}
+
+// PluginPrefix starts the name of every autowire plugin, so
+// fm.HasPlugin(autowire.PluginPrefix + "broadcast:time-&gt;time") finds one.
+const PluginPrefix = "autowire:"
+
+// autowire is the mesh plugin every option adds: an input named
+// inputNameFor(source, output) is wired to that output, in either arrival order.
+// Ports added after a component arrives are never wired.
+type autowire struct {
+        name         string
+        inputNameFor func(source *component.Component, output *port.Port) string
+}
+
+var _ fmesh.Plugin = (*autowire)(nil)
+
+func (a *autowire) Name() string { <span class="cov8" title="1">return a.name }</span>
+
+func (a *autowire) Init(fm *fmesh.FMesh) error {
+        <span class="cov8" title="1">if a.inputNameFor == nil </span>{
+                <span class="cov8" title="1">return fmt.Errorf("%s: the rule must not be nil", a.name)
+</span>        }
+
+        <span class="cov8" title="1">return fm.SetupHooks(func(hooks *fmesh.Hooks) </span>{
+                <span class="cov8" title="1">hooks.OnComponentAdded(func(_ context.Context, added *fmesh.ComponentAddedContext) error </span>{
+                        <span class="cov8" title="1">arrived := added.Component
+</span>
+                        <span class="cov8" title="1">for existing := range added.FMesh.Components().All() </span>{
+                                <span class="cov8" title="1">if existing == arrived </span>{
+                                        // Wiring a component to itself would be a loopback, which is
+                                        // never what a convention meant to express.
+                                        <span class="cov8" title="1">continue</span>
+                                }
+                                <span class="cov8" title="1">if err := a.connect(existing, arrived); err != nil </span>{
+                                        <span class="cov8" title="1">return err
+</span>                                }
+                                <span class="cov8" title="1">if err := a.connect(arrived, existing); err != nil </span>{
+                                        <span class="cov8" title="1">return err
+</span>                                }
+                        }
+                        <span class="cov8" title="1">return nil</span>
+                })
+        })
+}
+
+// connect pipes every output of source to the matching input of destination.
+func (a *autowire) connect(source, destination *component.Component) error {
+        <span class="cov8" title="1">for out := range source.Outputs().All() </span>{
+                <span class="cov8" title="1">name := a.inputNameFor(source, out)
+                if name == "" </span>{
+                        <span class="cov8" title="1">continue</span>
+                }
+                <span class="cov8" title="1">in := destination.InputByName(name)
+                if in == nil </span>{
+                        <span class="cov8" title="1">continue</span>
+                }
+                <span class="cov8" title="1">if isPipedTo(out, in) </span>{
+                        // Pipes are not deduplicated, and a port flushes once per pipe, so a
+                        // second identical pipe would deliver every signal twice. Two
+                        // conventions on the same mesh can easily agree on one pair.
+                        <span class="cov8" title="1">continue</span>
+                }
+                <span class="cov8" title="1">if err := out.PipeTo(in); err != nil </span>{
+                        <span class="cov8" title="1">return err
+</span>                }
+        }
+        <span class="cov8" title="1">return nil</span>
+}
+
+// isPipedTo reports whether out already pipes to in.
+func isPipedTo(out, in *port.Port) bool {
+        <span class="cov8" title="1">return out.Pipes().Find(func(p *port.Port) bool </span>{ <span class="cov8" title="1">return p == in }</span>) != nil
+}
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>
